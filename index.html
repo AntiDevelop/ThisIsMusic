@@ -82,7 +82,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <script>
 var _a, _b, _c, _d;
 const TS = { "2/4": [4, 4], "3/4": [4, 4, 4], "4/4": [4, 4, 4, 4], "6/8": [6, 6], "9/8": [6, 6, 6], "12/8": [6, 6, 6, 6], "5/8 (2+3)": [4, 6], "5/8 (3+2)": [6, 4], "7/8 (2+2+3)": [4, 4, 6] };
-const SETS = { "Note position": ["2/4", "3/4", "4/4", "4/4", "6/8", "6/8", "9/8", "12/8"], Mixed: Object.keys(TS), Simple: ["2/4", "3/4", "4/4"], Compound: ["6/8", "9/8", "12/8"], Irregular: ["5/8 (2+3)", "5/8 (3+2)", "7/8 (2+2+3)"] };
+const SETS = { "Note position": Object.keys(TS), Mixed: Object.keys(TS), Simple: ["2/4", "3/4", "4/4"], Compound: ["6/8", "9/8", "12/8"], Irregular: ["5/8 (2+3)", "5/8 (3+2)", "7/8 (2+2+3)"] };
 const NAME = { 16: "Semibreve", 12: "Dotted minim", 8: "Minim", 6: "Dotted crotchet", 4: "Crotchet", 3: "Dotted quaver", 2: "Quaver", 1: "Semiquaver" };
 const SIZES = [12, 8, 6, 4, 2, 1];
 const sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -173,24 +173,22 @@ function spots(ts, d) {
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 function make(set) {
   if (set === "Note position") {
-    const ts2 = pick(SETS[set]), d = pick(TS[ts2][0] === 6 ? [1, 2, 2, 4, 6] : ts2 === "2/4" ? [1, 2, 4] : [1, 2, 2, 4, 8]);
+    const ts2 = pick(SETS[set]), d = pick(TS[ts2][0] === 6 ? [1, 2, 2, 4, 6] : ts2 === "4/4" || ts2 === "3/4" ? [1, 2, 2, 4, 8] : [1, 2, 2, 4]);
     return { ts: ts2, notes: [{ p: pick(spots(ts2, d)), d }] };
   }
   const ts = pick(SETS[set]), G = TS[ts], L = sum(G), k = Math.random(), q = { ts, notes: [] };
-  const first = () => ({ p: 0, d: pick([1, 2, G[0], ...G[0] === 6 ? [4] : [], ...ts === "4/4" || ts === "3/4" ? [6] : []]) });
-  const last = () => {
-    const g = G[G.length - 1], d = pick([1, 2, g]);
-    return { p: L - d, d };
-  };
-  if (k < 0.07) return q;
-  if (k < 0.4) q.notes = [first()];
-  else if (k < 0.63) q.notes = [last()];
-  else if (k < 0.85 || G.length < 3) q.notes = [first(), last()];
-  else {
-    const i = 1 + Math.floor(Math.random() * (G.length - 2)), p = sum(G.slice(0, i));
-    q.notes = [{ p, d: pick([2, G[i]]) }];
+  if (k < 0.06) return q;
+  for (let i = 0, n = pick([1, 2, 2, 3]); i < n; i++) {
+    const d = pick(G.includes(6) ? [1, 2, 2, 4, 6] : [1, 2, 2, 4, 4, 6]), a = spots(ts, d).filter((p) => (d !== 6 || at(ts, p).g === 6 || ts === "4/4" || ts === "3/4") && q.notes.every((m) => p + d <= m.p || m.p + m.d <= p));
+    if (a.length) q.notes.push({ p: pick(a), d });
   }
-  return gaps(q).length ? q : make(set);
+  q.notes.sort((x, y) => x.p - y.p);
+  const clash = q.notes.some((m, i) => {
+    const z = q.notes[i + 1];
+    return z && m.p + m.d === z.p && m.d < 4 && z.d < 4 && at(ts, z.p).o !== 0;
+  });
+  const rests = sum(gaps(q).map((g) => solve(q, g).length));
+  return clash || rests < 1 || rests > 9 ? make(set) : q;
 }
 const starts = (it) => {
   let p = 0;
@@ -254,11 +252,21 @@ function judgeRests(ts, it) {
   }
   return out;
 }
-const PAT = { 4: [[4], [2, 2], [2, 2], [1, 1, 1, 1], [3, 1], [2, 1, 1], [1, 1, 2], [1, 2, 1]], 6: [[6], [2, 2, 2], [2, 2, 2], [4, 2], [3, 1, 2], [2, 1, 1, 2], [1, 1, 1, 1, 1, 1], [1, 1, 2, 2], [2, 2, 1, 1]] };
+function fillBeat(g) {
+  const r = [];
+  let p = 0;
+  while (p < g) {
+    const d = pick((g === 6 ? [1, 1, 2, 2, 2, 2, 3, 4, 6] : [1, 1, 2, 2, 2, 3, 4]).filter((d2) => p + d2 <= g && (d2 < 2 || d2 === 3 || p % 2 === 0) && (d2 !== 3 || p % 2 === 0 || p + d2 === g)));
+    r.push({ d });
+    p += d;
+  }
+  return r;
+}
 function makeGroup() {
   for (; ; ) {
-    const ts = pick(Object.keys(TS)), it = [].concat(...TS[ts].map((g) => pick(PAT[g]))).map((d) => ({ d }));
-    if (autoBeam(ts, it).filter(Boolean).length >= 3) return { ts, it };
+    const ts = pick(Object.keys(TS)), it = [].concat(...TS[ts].map((g) => Math.random() < 0.15 ? [{ d: g, r: 1 }] : fillBeat(g)));
+    const P = starts(it);
+    if (autoBeam(ts, it).filter(Boolean).length >= 3 && it.length <= 16 && judgeRests(ts, it).every((r) => r.ok) && it.every((x, i) => x.r || noteRule(ts, P[i], x.d).ok)) return { ts, it };
   }
 }
 {
@@ -485,7 +493,10 @@ function makeGroup() {
     draw2();
   }, fresh2 = function() {
     if (free()) return freshF2();
-    q = make(set);
+    const old = JSON.stringify(q);
+    do {
+      q = make(set);
+    } while (JSON.stringify(q) === old);
     put = [];
     res = null;
     msg = "";
@@ -687,11 +698,9 @@ function makeGroup() {
         fts = d.fts;
         kind = d.kind;
       }
-    } else if (set === "Grouping") return freshF2();
-    else if (!free() && !SETS[set].includes(q.ts)) q = make(set);
+    } else return fresh2();
     draw2();
   };
-  draw2();
   ((_b = (_a = window.claude) == null ? void 0 : _a.hot) == null ? void 0 : _b.ready) ? window.claude.hot.ready(start) : start((_d = (_c = window.claude) == null ? void 0 : _c.hot) == null ? void 0 : _d.data);
 }
 </script></body></html>
