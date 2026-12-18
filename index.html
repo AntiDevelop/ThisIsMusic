@@ -55,6 +55,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 #out h2{font-size:22px}
 #out p{margin:6px 0 0}
 #out ol{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.step{display:block;margin-top:6px}.step i{font-style:normal;font-weight:700;display:block}#out h3{font-size:19px;margin:22px 0 0;line-height:1.2}
 .ok b{color:var(--ok)}.bad b{color:var(--bad)}
 .rules{margin-block:36px 48px}
 .rules h2{font-size:26px;margin-bottom:10px}
@@ -236,7 +237,7 @@ function judgeBeams(ts, it, bm) {
     const s = P[a], e = P[z] + it[z].d, cross = [];
     for (let k = a + 1; k <= z; k++) if (isStart(ts, P[k])) cross.push(k);
     let R;
-    if (!cross.length) R = { ok: 1, why: "They all belong to ".concat(w, " ").concat(at(ts, s).i + 1, ", so one beam shows that ").concat(w, ".") };
+    if (!cross.length) R = { ok: 1, why: "They all belong to ".concat(w, " ").concat(at(ts, s).i + 1, " and no rest comes between them, so one beam shows that ").concat(w, ".") };
     else if (!/\/4$/.test(ts)) R = { ok: 0, why: "This beam joins ".concat(span(ts, s, e - s), ". In this time signature, start a new beam on each ").concat(w, ".") };
     else if (it.slice(a, z + 1).some((x) => x.d !== 2)) R = { ok: 0, why: "This beam joins ".concat(span(ts, s, e - s), " but is not all quavers. Groups with semiquavers or dotted quavers are beamed one beat at a time.") };
     else if (ts === "4/4" && s < 8 && e > 8) R = { ok: 0, why: "This beam crosses the middle of the bar. In 4/4, never beam from beat 2 into beat 3." };
@@ -244,7 +245,7 @@ function judgeBeams(ts, it, bm) {
     else R = { ok: 1, why: ts === "4/4" ? "Quavers may share a beam within beats 1–2 or within beats 3–4." : "In ".concat(ts, ", a run of plain quavers may share a beam across beats.") };
     out.push({ a, z, ...R });
   }
-  for (let i = 0; i + 1 < it.length; i++) if (beamable(it[i]) && beamable(it[i + 1]) && !bm[i] && !isStart(ts, P[i + 1])) out.push({ a: i, z: i + 1, miss: 1, ok: 0, why: "Both are in ".concat(w, " ").concat(at(ts, P[i + 1]).i + 1, ", so they should be joined.") });
+  for (let i = 0; i + 1 < it.length; i++) if (beamable(it[i]) && beamable(it[i + 1]) && !bm[i] && !isStart(ts, P[i + 1])) out.push({ a: i, z: i + 1, miss: 1, ok: 0, why: "Both are inside ".concat(w, " ").concat(at(ts, P[i + 1]).i + 1, ", with no rest between them and no new ").concat(w, " starting, so they should be joined.") });
   return out.sort((x, y) => x.a - y.a);
 }
 function autoBeam(ts, it) {
@@ -261,6 +262,58 @@ function judgeRests(ts, it) {
     i = j;
   }
   return out;
+}
+// ---- Detailed reasons: whole bar, then the beat inside it, then the notes inside that beat
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+function barLine(ts) {
+  const G = TS[ts], n = G.length;
+  if (word(ts) === "group") return ts.split(" ")[0] + " has " + sum(G) / 2 + " quavers, split into " + n + " groups: " + G.map((g) => g / 2).join(" + ") + ".";
+  if (G[0] === 6) return ts + " has " + n + " beats. Each one is a dotted crotchet, worth 3 quavers.";
+  return ts + " has " + n + " crotchet beats." + (n === 4 ? " Its two halves are beats 1–2 and beats 3–4." : "");
+}
+function beatLine(ts, i) {
+  const G = TS[ts], s = sum(G.slice(0, i)), w = cap(word(ts)) + " " + (i + 1);
+  return w + " covers quavers " + (s / 2 + 1) + "–" + (s + G[i]) / 2 + " of the bar.";
+}
+function spot(ts, p) {
+  const b = at(ts, p), w = word(ts) + " " + (b.i + 1);
+  if (b.o === 0) return "the start of " + w;
+  if (b.o % 2 === 0) return b.g === 4 ? "halfway through " + w : "quaver " + (b.o / 2 + 1) + " of " + w;
+  return "semiquaver " + (b.o + 1) + " of " + w;
+}
+function reach(ts, p, d) {
+  const e = p + d, end = isStart(ts, e) ? "the end of " + word(ts) + " " + (at(ts, e - 1).i + 1) : "just before " + spot(ts, e);
+  return "from " + spot(ts, p) + " to " + end;
+}
+function beatsIn(ts, p, d) {
+  const a = at(ts, p).i, z = at(ts, p + d - 1).i, r = [];
+  for (let i = a; i <= z; i++) r.push(beatLine(ts, i));
+  return r.length > 2 ? cap(span(ts, p, d)) + " are involved." : r.join(" ");
+}
+// Three steps, from the whole bar down to the notes
+function steps3(ts, p, d, name, why) {
+  return '<span class="step"><i>Whole bar</i> ' + barLine(ts) + '</span><span class="step"><i>Inside it</i> ' + beatsIn(ts, p, d) + '</span><span class="step"><i>' + name + "</i> " + cap(reach(ts, p, d)) + ". " + why + "</span>";
+}
+// List what each beat holds and how its notes should be beamed. items: {p, d, r, n}, n = the number shown above it
+function barPlan(ts, items, beams) {
+  let s = 0;
+  return '<h3>How the bar fits together</h3><p>' + barLine(ts) + "</p><ol>" + TS[ts].map((g, i) => {
+    const a = s, z = s += g, inside = items.filter((x) => x.p < z && x.p + x.d > a);
+    const list = inside.map((x) => NAME[x.w ? 16 : x.d].toLowerCase() + (x.r ? " rest" : " note") + (x.p < a ? " (held from before)" : x.p + x.d > z ? " (carries on)" : ""));
+    const say = [];
+    if (beams) for (let k = 0; k < inside.length; k++) {
+      if (!beamable(inside[k]) || inside[k].p < a) continue;
+      let j = k;
+      while (beamable(inside[j + 1])) j++;
+      if (j > k) say.push("Notes " + inside[k].n + "–" + inside[j].n + " follow each other with nothing in between, so they share one beam.");
+      else {
+        const b = inside[k - 1], c = inside[k + 1], what = (x) => x.r ? "a rest" : "a " + NAME[x.d].toLowerCase();
+        say.push("Note " + inside[k].n + " keeps its own flag, because " + (b && c ? (what(b) === what(c) ? what(b) + " is on each side of it" : what(b) + " comes before it and " + what(c) + " comes after it") : b ? what(b) + " comes before it and the " + word(ts) + " ends after it" : c ? what(c) + " comes straight after it" : "it is the only note in this " + word(ts)) + ".");
+      }
+      k = j;
+    }
+    return "<li><b>" + cap(word(ts)) + " " + (i + 1) + "</b> (" + (word(ts) === "group" || g === 6 ? g / 2 + " quavers" : "1 crotchet") + "): " + list.join(", ") + "." + (say.length ? "<br>" + say.join(" ") : "") + "</li>";
+  }).join("") + "</ol>";
 }
 const FILL = [0, [2, 2, 2, 4], [2, 2, 2, 4, 6], [1, 1, 2, 2, 2, 4, 6], [1, 1, 2, 2, 2, 3, 4, 6], [1, 1, 1, 2, 2, 2, 3, 4, 6]];
 function fillBeat(g, l) {
@@ -419,9 +472,12 @@ function judgeChallenge(ch, it) {
           k++;
           const r = res[i][j], w = d === 16 ? "whole bar" : span(q.ts, p, d);
           p += d;
-          return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(k, ". ").concat(NAME[d], " rest, ").concat(w, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(r.why, "</li>");
+          return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(k, ". ").concat(NAME[d], " rest, ").concat(w, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(d === 16 ? r.why : r.ok ? cap(reach(q.ts, p - d, d)) + ". " + r.why : j && res[i][j - 1].why === r.why ? cap(reach(q.ts, p - d, d)) + ". Same reason as the rest before it." : steps3(q.ts, p - d, d, "This rest", r.why), "</li>");
         }).join("") + (good ? split2(g, put[i]) : "");
-      }).join("") + "</ol>" + (good ? "" : "<p>Use Undo or Clear, then try again.</p>");
+      }).join("") + "</ol>" + (good ? "" : "<p>Use Undo or Clear, then try again.</p>") + (whole(q, G[0]) ? "" : barPlan(q.ts, q.notes.concat(...G.map((g, i) => {
+        let p = g[0];
+        return put[i].map((d) => ({ p: (p += d) - d, d, r: 1 }));
+      })).sort((a2, b2) => a2.p - b2.p), false));
     }
     $("out").innerHTML = o;
     snap();
@@ -502,9 +558,9 @@ function judgeChallenge(ch, it) {
       const wrong = fr.filter((r) => !r.ok), ok = !wrong.length, li = (r) => {
         if (r.ch) return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>Challenge: ').concat(r.ok ? "complete" : "not complete", "</b><br>").concat(r.why, "</li>");
         const one = r.a === r.z, t = one ? "".concat(r.a + 1, ". ").concat(NAME[it[r.a].w ? 16 : it[r.a].d], " ").concat(it[r.a].r ? "rest" : "note") : "Notes ".concat(r.a + 1, "–").concat(r.z + 1, ", ").concat(r.miss ? "not beamed" : "beamed");
-        return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(t, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(r.why, "</li>");
+        return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(t, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(it[r.a].w ? r.why : r.ok ? cap(reach(fts, P[r.a], P[r.z] + it[r.z].d - P[r.a])) + ". " + r.why : steps3(fts, P[r.a], P[r.z] + it[r.z].d - P[r.a], one ? it[r.a].r ? "This rest" : "This note" : "These notes", r.why), "</li>");
       };
-      o = "<h2>".concat(msg || (ok ? "Correct" : "Not yet"), "</h2>") + (ok && !fr.length ? "<p>Every note shows the beats clearly, and nothing needs a beam.</p>" : "") + "<ol>".concat(wrong.concat(fr.filter((r) => r.ok)).map(li).join(""), "</ol>");
+      o = "<h2>".concat(msg || (ok ? "Correct" : "Not yet"), "</h2>") + (ok && !fr.length ? "<p>Every note shows the beats clearly, and nothing needs a beam.</p>" : "") + "<ol>".concat(wrong.concat(fr.filter((r) => r.ok)).map(li).join(""), "</ol>") + (it[0].w ? "" : barPlan(fts, it.map((x, i) => ({ p: P[i], d: x.d, r: x.r, n: i + 1 })), true));
     }
     $("out").innerHTML = o;
     snap();
