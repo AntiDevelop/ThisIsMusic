@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Rests and grouping trainer</title>
-<meta name="claude:search" content="Music theory practice for rests and beaming in the style of ABRSM Grade 5. Fill silent gaps with rests, beam a bar by tapping the first and last note of each group, or build your own bar. Every answer is explained. Five levels from very easy to extreme, in simple, compound and irregular time. Red felt and white piano key look; also a rhythm quiz or rest grouping exercise.">
+<meta name="claude:search" content="Music theory practice for rests and beaming in the style of ABRSM Grade 5. Fill silent gaps with rests, beam a bar by tapping the first and last note of each group, or build your own bar. Every answer is explained. Five levels from very easy to extreme, which uses exam-style bars with clefs, pitches and printed rests, in simple, compound and irregular time. Red felt and white piano key look; also a rhythm quiz or rest grouping exercise.">
 <meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -176,6 +176,7 @@ function levelTS(set, l) {
   return l === 1 ? SETS.Simple : l === 2 ? SETS.Simple.concat("6/8") : l === 3 ? SETS.Simple.concat(SETS.Compound) : all;
 }
 function make(set, l = 3) {
+  if (l === 5) return examRests(pick(levelTS(set, l)));
   for (; ; ) {
     const ts = pick(levelTS(set, l)), G = TS[ts], one = set === "Note position", q = { ts, notes: [] }, big = ts === "4/4" || ts === "3/4";
     if (!one && l > 1 && Math.random() < 0.06) return q;
@@ -261,7 +262,7 @@ function judgeRests(ts, it) {
   }
   return out;
 }
-const FILL = [0, [2, 2, 2, 4], [2, 2, 2, 4, 6], [1, 1, 2, 2, 2, 4, 6], [1, 1, 2, 2, 2, 3, 4, 6], [1, 1, 1, 2, 2, 3]];
+const FILL = [0, [2, 2, 2, 4], [2, 2, 2, 4, 6], [1, 1, 2, 2, 2, 4, 6], [1, 1, 2, 2, 2, 3, 4, 6], [1, 1, 1, 2, 2, 2, 3, 4, 6]];
 function fillBeat(g, l) {
   const r = [];
   let p = 0;
@@ -272,7 +273,53 @@ function fillBeat(g, l) {
   }
   return r;
 }
+// Extreme level: a full bar of notes and rests, like an exam question
+function examRhythm(ts) {
+  for (; ; ) {
+    const q = { ts, notes: [] };
+    let p = 0;
+    TS[ts].forEach((g) => fillBeat(g, 5).forEach((x) => {
+      if (Math.random() > 0.3) q.notes.push({ p, d: x.d });
+      p += x.d;
+    }));
+    const G = gaps(q);
+    if (q.notes.length < 3 || G.length < 2 || !q.notes.some((n) => n.d < 4)) continue;
+    const all = q.notes.map((n) => ({ p: n.p, d: n.d }));
+    G.forEach((g) => {
+      let s = g[0];
+      solve(q, g).forEach((d) => {
+        all.push({ p: s, d, r: 1 });
+        s += d;
+      });
+    });
+    return { q, G, all: all.sort((a, b) => a.p - b.p) };
+  }
+}
+// Leave out the rests in one or two places (marked *) and print the others
+function examRests(ts) {
+  for (; ; ) {
+    const { q, G, all } = examRhythm(ts), n = G.length > 2 && Math.random() < 0.6 ? 2 : 1;
+    const star = G.slice().sort(() => Math.random() - 0.5).slice(0, n);
+    if (sum(star.map((g) => solve(q, g).length)) < 2) continue;
+    return { ts, notes: all.filter((x) => !x.r || !star.some((g) => x.p >= g[0] && x.p < g[1])) };
+  }
+}
+// Clef, key signature and a singable line of pitches (staff steps, 0 = bottom line)
+function makeLook() {
+  const s = [], lo = pick([0, 1, 2]);
+  let y = lo + pick([1, 2, 3, 4, 5]);
+  for (let i = 0; i < 30; i++) {
+    s.push(y);
+    const ok = [-3, -2, -1, -1, 1, 1, 2, 3].filter((m) => y + m >= lo && y + m <= lo + 6);
+    y += pick(ok);
+  }
+  return { c: pick(["t", "t", "b"]), k: pick([-4, -3, -2, -1, 0, 1, 2, 3, 4]), s };
+}
 function makeGroup(l = 4) {
+  if (l === 5) for (; ; ) {
+    const ts = pick(levelTS("All", l)), it = examRhythm(ts).all.map((x) => x.r ? { d: x.d, r: 1 } : { d: x.d });
+    if (it.length <= 16 && it.filter((x) => x.r).length > 1 && autoBeam(ts, it).filter(Boolean).length >= Math.max(2, Math.floor(sum(TS[ts]) / 4))) return { ts, it };
+  }
   for (; ; ) {
     const ts = pick(levelTS("All", l)), it = [].concat(...TS[ts].map((g) => l > 2 && Math.random() < 0.15 ? [{ d: g, r: 1 }] : fillBeat(g, l)));
     const P = starts(it), need = [0, 2, 2, 3, 4, Math.floor(sum(TS[ts]) * 0.4)][l];
@@ -359,8 +406,9 @@ function judgeChallenge(ch, it) {
       });
       if (!full(g, i)) h += '<rect x="'.concat(X(p) + 1, '" y="54" width="').concat((g[1] - p) * u - 2, '" height="52" rx="4" fill="none" stroke="').concat(i === c ? "var(--felt)" : "var(--line)", '" stroke-width="2" stroke-dasharray="5 4"/>');
     });
+    if (lev() === 5) h = engraveRests();
     $("bar").innerHTML = h;
-    $("ask").textContent = "".concat(q.ts.replace(/\+/g, " + "), ": fill the silence with rests");
+    $("ask").textContent = q.ts.replace(/\+/g, " + ") + (lev() === 5 ? ": add the correct rest or rests at " + (G.length > 1 ? "each place" : "the place") + " marked *" + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : ": fill the silence with rests");
     let o = msg || "<p>Tap a rest to put it at the start of the dashed box. Press Check when the bar is full.</p>";
     if (res) {
       let k = 0;
@@ -386,7 +434,7 @@ function judgeChallenge(ch, it) {
     $("mode").value = restSet;
     $("rw").hidden = free();
     ["Rests", "Grouping", "Freestyle"].forEach((t) => $("t-" + t).setAttribute("aria-pressed", t === (free() ? set : "Rests")));
-    $("mv").hidden = set !== "Note position";
+    $("mv").hidden = set !== "Note position" || lev() === 5;
     $("fs").hidden = !F;
     $("fts").value = fts;
     $("keys").hidden = G;
@@ -446,8 +494,9 @@ function judgeChallenge(ch, it) {
       }
     });
     if (end < L) h += '<rect x="'.concat(X(end) + 1, '" y="54" width="').concat((L - end) * u - 2, '" height="52" rx="4" fill="none" stroke="var(--felt)" stroke-width="2" stroke-dasharray="5 4"/>');
+    if (lev() === 5) h = engraveFree(col, runs);
     $("bar").innerHTML = h;
-    $("ask").textContent = set === "Grouping" ? "".concat(fts.replace(/\+/g, " + "), ": beam these notes correctly") + (W > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : "".concat(fts.replace(/\+/g, " + "), ": ").concat(ch ? "".concat(ch.exact ? "use exactly" : "use at least", " ").concat(listOf(Object.keys(ch.need).map((k) => say1(k, ch.need[k])))) : "build your own bar") + (W > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "");
+    $("ask").textContent = set === "Grouping" ? "".concat(fts.replace(/\+/g, " + "), ": beam these notes correctly") + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : "".concat(fts.replace(/\+/g, " + "), ": ").concat(ch ? "".concat(ch.exact ? "use exactly" : "use at least", " ").concat(listOf(Object.keys(ch.need).map((k) => say1(k, ch.need[k])))) : "build your own bar") + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "");
     let o = msg || (set === "Grouping" ? "<p>Tap the first note of a group, then the last one. Everything between them is beamed together. Tap the same note twice to separate it.</p>" : "<p>Add notes and rests until the bar is full. To beam short notes, tap the first one, then the last one.</p>");
     if (fr) {
       const wrong = fr.filter((r) => !r.ok), ok = !wrong.length, li = (r) => {
@@ -539,6 +588,7 @@ function judgeChallenge(ch, it) {
     msg = set === "Grouping" ? "The answer" : fr.every((r) => r.ok) ? "Beams by beat" : "Beams fixed, but check these";
     draw2();
   }, freshF2 = function(keep) {
+    look = makeLook();
     sel = null;
     ch = null;
     if (set === "Freestyle" && lev()) {
@@ -571,6 +621,7 @@ function judgeChallenge(ch, it) {
     draw2();
   }, fresh2 = function() {
     if (free()) return freshF2();
+    look = makeLook();
     const old = JSON.stringify(q);
     do {
       q = make(set, lev());
@@ -581,6 +632,110 @@ function judgeChallenge(ch, it) {
     counted = false;
     draw2();
   };
+  // Outlines of the clefs and accidentals, from Noto Music (SIL Open Font License)
+  const MARK = {"t": "M11.3 22.8Q10.7 20.5 10.3 18.3Q9.9 16.1 9.9 13.8Q9.9 11.7 10.2 10Q10.5 8.2 11 6.7Q11.5 5 12.4 3.5Q13.3 2 14.3 1Q15.3 0 16.1 0Q17.1 0 18.9 3.6Q19.8 5.5 20.3 7.6Q20.7 9.7 20.7 12.2Q20.7 15.2 19.9 18.2Q19.1 21.2 17.5 23.9Q15.9 26.5 13.8 28.5L15.3 35.7Q15.9 35.6 16.3 35.6Q16.7 35.5 17 35.5Q19.6 35.5 21.6 37Q23.7 38.5 24.9 40.9Q26.1 43.3 26.1 46.1Q26.1 49.4 24.4 52.1Q22.7 54.7 19.4 55.9Q19.6 56.7 20.6 62Q20.8 63.3 21 64Q21.1 64.8 21.1 65.3Q21.2 65.9 21.2 66.6Q21.2 68.7 20.1 70.4Q19.1 72.1 17.3 73.1Q15.6 74 13.4 74Q11.2 74 9.4 73.2Q7.7 72.3 6.8 70.9Q5.8 69.4 5.8 67.5Q5.8 65.4 6.9 64Q8 62.7 10.1 62.7Q11.9 62.7 13.1 64Q14.2 65.3 14.2 67.1Q14.2 68.6 13.1 69.8Q12 70.9 10.3 70.9H9.9Q11 72.6 13.4 72.6Q16.4 72.6 18 70.7Q19.7 68.7 19.7 65.8Q19.7 65 19.5 63.8Q19.4 62.6 18.9 60.9Q18.5 59.2 18.3 58.1Q18 57 17.9 56.5Q16.5 56.9 14.5 56.9Q10.9 56.9 7.3 54.8Q3.9 52.6 2 49.1Q0 45.6 0 41.6Q0 37.7 1.8 34.4Q3.5 31 6.1 28.2Q8.7 25.3 11.3 22.8ZM12.4 21.7Q13.4 21.2 14.5 19.8Q15.6 18.4 16.7 16.6Q17.7 14.8 18.3 13Q19 11.2 19 9.7Q19 8.2 18.5 7.3Q18 6.4 16.9 6.4Q15.9 6.4 14.9 7.3Q13.9 8.3 13.2 9.8Q12.4 11.4 12 13.3Q11.6 15.3 11.6 17.3Q11.6 18.6 11.9 19.7Q12.1 20.8 12.4 21.7ZM19 54.6Q23.2 52.9 23.2 47.3Q23.2 45.5 22.3 43.9Q21.3 42.4 19.7 41.5Q18.2 40.6 16.2 40.6ZM14.9 40.8Q13.7 41.1 12.7 41.9Q11.7 42.7 11 43.9Q10.4 45.1 10.4 46.4Q10.4 47.5 11 48.6Q11.5 49.7 12.3 50.4Q12.9 50.9 13.5 51.2Q14.1 51.5 14.1 51.7Q14.1 51.9 13.7 52Q12 51.6 10.7 50.5Q9.4 49.5 8.7 48Q7.9 46.4 7.9 44.7Q7.9 42.9 8.7 41.2Q9.4 39.5 10.8 38.1Q12.1 36.7 13.8 36.1L12.6 29.6Q7.6 33.6 5.3 37.5Q3 41.4 3 45.2Q3 47.9 4.4 50.3Q5.9 52.7 8.4 54.2Q10.9 55.7 14.1 55.7Q15 55.7 15.8 55.5Q16.7 55.3 17.7 55.1Z", "b": "M0 32.1Q6.9 27.6 9.8 24.7Q11.8 22.8 13.3 20.3Q14.9 17.8 15.8 15Q16.6 12.3 16.6 9.5Q16.6 7.1 15.9 5.2Q15.2 3.3 13.8 2.3Q12.3 1.2 10.4 1.2Q9.7 1.2 8.9 1.4Q8.1 1.5 7.2 1.9Q5.4 2.5 4.5 3.6Q3.5 4.6 3.5 5.6Q3.5 5.9 3.8 6.1Q4.2 6.3 4.5 6.3Q4.9 6.3 5.5 6.1Q5.8 6 6.1 6Q6.3 5.9 6.6 5.9Q8.2 5.9 9.2 6.9Q10.2 7.8 10.2 9.3Q10.2 10.8 8.9 11.9Q7.7 13 6 13Q4 13 2.5 11.7Q1.1 10.4 1.1 8.4Q1.1 5.9 2.4 4Q3.8 2.1 6.1 1.1Q8.5 0 11.3 0Q14.5 0 16.9 1.4Q19.4 2.7 20.9 5.1Q22.3 7.5 22.3 10.5Q22.3 14.4 20.2 18Q19 19.9 17.6 21.5Q16.2 23.2 14 24.9Q11.8 26.6 8.5 28.6Q5.2 30.6 0.3 33ZM26.3 3.8Q27.3 3.8 27.9 4.4Q28.6 5.1 28.6 6Q28.6 7 27.9 7.6Q27.3 8.3 26.3 8.3Q25.4 8.3 24.7 7.6Q24 7 24 6Q24 5.1 24.7 4.4Q25.4 3.8 26.3 3.8ZM26.3 12.8Q27.3 12.8 27.9 13.5Q28.6 14.2 28.6 15.1Q28.6 16.1 27.9 16.7Q27.3 17.3 26.3 17.3Q25.4 17.3 24.7 16.7Q24 16.1 24 15.1Q24 14.2 24.7 13.5Q25.4 12.8 26.3 12.8Z", "s": "M1.7 17.1V11.9L0 12.3V8.6L1.7 8.1V0.9H2.9V7.8L5.4 7.2V0H6.5V6.9L8.3 6.5V10.2L6.5 10.7V16L8.3 15.6V19.4L6.5 19.8V26.8H5.4V20.1L2.9 20.8V28H1.7V21L0 21.5V17.7ZM5.4 16.3V10.9L2.9 11.6V16.9Z", "f": "M0 0H1.1V14Q2.4 12.6 4.1 12.6Q5.3 12.6 6.2 13.4Q7.1 14.2 7.1 15.7Q7.1 16.8 6.4 17.8Q5.8 18.7 4.6 19.7L2.1 21.8Q1.5 22.4 0.9 22.9Q0.4 23.5 0 24ZM1.1 21.6Q2 20.6 2.7 19.8Q3.3 18.9 3.7 18.3Q4.1 17.6 4.3 17Q4.5 16.4 4.5 15.9Q4.5 14.9 4 14.5Q3.5 14 3 14Q2.4 14 1.9 14.5Q1.3 14.9 1.1 15.6Z"};
+  const barW = () => +$("bar").getAttribute("viewBox").split(" ")[2];
+  let look = makeLook();
+  const WIDE = { 1: 1.1, 2: 1.5, 3: 1.9, 4: 2, 6: 2.4, 8: 2.8, 12: 3.4, 16: 3.6 };
+  // items: {p, d, r, w, col, num, join}; boxes: {a, z, cur}; stars: [p]
+  function engrave(ts, items, boxes, stars, guide, chosen) {
+    const L = sum(TS[ts]), K = Math.abs(look.k), u = Array(L).fill(0.95), tx = 42 + (look.c === "b" ? 4 : 0) + K * 9 + (ts.startsWith("12") ? 19 : 13), x0 = tx + (ts.startsWith("12") ? 24 : 20);
+    items.forEach((x) => {
+      if (x.w || x.placed) return;
+      const w = WIDE[x.d];
+      for (let i = 0; i < x.d; i++) u[x.p + i] = x.d === 1 ? w : i ? (w - 1.1) / (x.d - 1) : 1.1;
+    });
+    const tot = sum(u), sc = Math.max(15, (348 - x0) / tot), W = Math.max(360, Math.ceil(x0 + tot * sc + 12)), X = (p) => x0 + sum(u.slice(0, p)) * sc, end = W - 8;
+    $("bar").setAttribute("viewBox", "0 0 " + W + " 155");
+    $("bar").style.width = W / 3.6 + "%";
+    $("bar").style.setProperty("--w", Math.min(1, W / 560));
+    const ink = "var(--ink)", mark = (k, x, y) => '<path transform="translate(' + x + " " + y + ')" d="' + MARK[k] + '" fill="' + ink + '"/>';
+    const text = (x, y, size, col, s) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="' + size + '" font-weight="700" fill="' + col + '">' + s + "</text>";
+    let h = "", s = 0;
+    if (guide) TS[ts].forEach((g, i) => {
+      if (i % 2 === 0) h += '<rect x="' + X(s) + '" y="24" width="' + (X(s + g) - X(s)) + '" height="112" fill="var(--soft)"/>';
+      h += text(X(s) + 9, 150, 14, "var(--mute)", i + 1);
+      s += g;
+    });
+    for (let i = 0; i < 5; i++) h += '<path d="M6 ' + (60 + i * 10) + "H" + end + '" stroke="var(--mute)" stroke-width="1"/>';
+    h += '<path d="M' + end + ' 60v40" stroke="' + ink + '" stroke-width="1.6"/>';
+    h += look.c === "t" ? mark("t", 10, 43) : mark("b", 10, 60);
+    const low = look.c === "b" ? 2 : 0, steps = look.k > 0 ? [8, 5, 9, 6] : [4, 7, 3, 6];
+    for (let i = 0; i < K; i++) {
+      const y = 100 - 5 * (steps[i] - low);
+      h += look.k > 0 ? mark("s", 42 + low * 2 + i * 9, y - 14) : mark("f", 42 + low * 2 + i * 9, y - 18);
+    }
+    const t = ts.split(" ")[0].split("/");
+    h += '<g font-family="Libre Caslon Text,Georgia,serif" font-weight="700" font-size="25" text-anchor="middle" fill="' + ink + '"><text x="' + tx + '" y="79">' + t[0] + '</text><text x="' + tx + '" y="99">' + t[1] + "</text></g>";
+    const pos = items.map((x) => x.w ? (X(0) + X(L)) / 2 : X(x.p) + 9);
+    let n = 0;
+    const Y = items.map((x) => x.r ? 80 : 100 - 5 * look.s[n++ % look.s.length]);
+    if (chosen !== null && items[chosen]) h += '<rect x="' + (pos[chosen] - 11) + '" y="22" width="23" height="116" rx="5" fill="none" stroke="var(--felt)" stroke-width="2.5"/>';
+    boxes.forEach((b) => {
+      if (b.cur) h += '<rect x="' + (X(b.a) + 1) + '" y="54" width="' + (X(b.z) - X(b.a) - 2) + '" height="52" rx="4" fill="none" stroke="var(--felt)" stroke-width="1.5" stroke-dasharray="4 4"/>';
+    });
+    stars.forEach((p) => h += text(X(p) + 9, 58, 30, ink, "*"));
+    const sign = [], edge = [];
+    for (let a = 0; a < items.length; a++) {
+      let z = a;
+      while (items[z].join && items[z + 1]) z++;
+      const ys = Y.slice(a, z + 1), up = sum(ys) / ys.length > 80;
+      for (let i = a; i <= z; i++) {
+        sign[i] = up ? 1 : -1;
+        edge[i] = a === z ? 0 : up ? Math.min(...ys) - 30 : Math.max(...ys) + 30;
+      }
+      a = z;
+    }
+    items.forEach((x, i) => {
+      const g = sign[i], y = Y[i], open = x.d >= 8;
+      let m;
+      if (x.r) m = R[x.w ? 16 : x.d];
+      else {
+        m = '<ellipse rx="6" ry="4.4" transform="rotate(-20)" ' + (open ? 'fill="none" stroke="currentColor" stroke-width="2"' : "") + "/>";
+        if (x.d < 16) m += '<path d="M' + 5.3 * g + " " + -1.5 * g + "V" + (edge[i] ? edge[i] - y : -32 * g) + '" stroke="currentColor" stroke-width="1.5"/>';
+        if (x.d < 4 && !edge[i]) m += '<g transform="' + (g > 0 ? "" : "translate(-10.3 0) scale(1 -1)") + '">' + flag(-32) + (x.d === 1 ? flag(-24) : "") + "</g>";
+        if (x.d % 3 === 0) m += '<circle cx="11" cy="' + (y % 10 === 0 ? -4 : 0) + '" r="2.2"/>';
+      }
+      h += '<g transform="translate(' + pos[i] + " " + y + ')" fill="currentColor" style="color:' + (x.col || ink) + '">' + m + "</g>";
+      if (x.num) h += text(pos[i], 16, 13, x.col || ink, x.num);
+    });
+    items.forEach((x, i) => {
+      if (!edge[i]) return;
+      const g = sign[i], sx = (k) => pos[k] + 5.3 * g, e = edge[i], line = (a, b, y) => '<path d="M' + (a - 0.7) + " " + y + "H" + (b + 0.7) + '" stroke="' + ink + '" stroke-width="4"/>';
+      const prev = i > 0 && items[i - 1].join, next = x.join;
+      if (next) h += line(sx(i), sx(i + 1), e);
+      if (x.d !== 1) return;
+      if (next && items[i + 1].d === 1) h += line(sx(i), sx(i + 1), e + 7 * g);
+      else if (!(prev && items[i - 1].d === 1)) h += prev && (!next || items[i - 1].d === 3) ? line(sx(i) - 8, sx(i), e + 7 * g) : line(sx(i), sx(i) + 8, e + 7 * g);
+    });
+    xs = pos;
+    return h;
+  }
+  function engraveRests() {
+    const items = q.notes.map((n) => ({ p: n.p, d: n.d, r: n.r })), G = gaps(q), c = cur(), boxes = [];
+    let num = 0;
+    G.forEach((g, i) => {
+      let p = g[0];
+      (put[i] || []).forEach((d, j) => {
+        num++;
+        const v = res && res[i] ? res[i][j] : null;
+        items.push({ p, d, r: 1, placed: 1, col: v ? v.ok ? "var(--ok)" : "var(--bad)" : "var(--felt)", num: v ? num : 0 });
+        p += d;
+      });
+      if (p < g[1]) boxes.push({ a: p, z: g[1], cur: i === c });
+    });
+    items.sort((a, b) => a.p - b.p);
+    items.forEach((x, i) => {
+      const z = items[i + 1];
+      x.join = beamable(x) && beamable(z) && x.p + x.d === z.p && !isStart(q.ts, z.p);
+    });
+    return engrave(q.ts, items, boxes, res ? [] : G.filter((g, i) => !(put[i] || []).length).map((g) => g[0]), !!res, null);
+  }
+  function engraveFree(col, runs) {
+    const P = starts(it), end = fend(), L = sum(TS[fts]);
+    const items = it.map((x, i) => ({ p: P[i], d: x.d, r: x.r, w: x.w, col: col(i), num: i + 1, join: runs.some((k) => i >= k[0] && i < k[1]) }));
+    return engrave(fts, items, end < L ? [{ a: end, z: L, cur: true }] : [], [], !!fr, sel);
+  }
   var note = note2, draw = draw2, chrome = chrome2, drawF = drawF2, tapNote = tapNote2, addF = addF2, checkF = checkF2, showF = showF2, freshF = freshF2, split = split2, move = move2, fresh = fresh2;
   const $ = (i) => document.getElementById(i);
   let set = "Note position", q = { ts: "4/4", notes: [{ p: 4, d: 8 }] }, put = [], res = null, msg = "", right = 0, total = 0, counted = false;
@@ -608,7 +763,7 @@ function judgeChallenge(ch, it) {
   const cur = () => gaps(q).findIndex((g, i) => !full(g, i));
   const snap = () => {
     var _a2, _b2, _c2;
-    (_c2 = (_b2 = (_a2 = window.claude) == null ? void 0 : _a2.hot) == null ? void 0 : _b2.snapshot) == null ? void 0 : _c2.call(_b2, () => ({ set, q, put, right, total, counted, fts, it, bm, kind, ch, lv }));
+    (_c2 = (_b2 = (_a2 = window.claude) == null ? void 0 : _a2.hot) == null ? void 0 : _b2.snapshot) == null ? void 0 : _c2.call(_b2, () => ({ set, q, put, right, total, counted, fts, it, bm, kind, ch, lv, look }));
   };
   const LABEL = { "Note position": "Where the note lands", Mixed: "Mixed bars" };
   const LEVELS = ["No challenge", "Very easy", "Easy", "Medium", "Hard", "Extreme"];
@@ -800,6 +955,7 @@ function judgeChallenge(ch, it) {
         kind = d.kind;
         ch = d.ch || null;
         lv = d.lv || lv;
+        look = d.look || look;
       }
       guides();
     } else {
