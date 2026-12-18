@@ -634,26 +634,16 @@ function makeGroup() {
       return;
     }
     disarm();
-    try {
-      localStorage.removeItem("rest-mode");
-      localStorage.removeItem("rest-set");
-    } catch {
-    }
-    set = restSet = "Note position";
-    q = { ts: "4/4", notes: [{ p: 4, d: 8 }] };
-    put = [];
-    res = null;
+    const old = JSON.stringify(free() ? [fts, it] : q), now = () => JSON.stringify(free() ? [fts, it] : q);
     right = total = 0;
-    counted = false;
-    fts = "4/4";
-    it = [];
-    bm = [];
-    fr = null;
-    sel = null;
     kind = "n";
     $("beats").checked = true;
     $("beambox").open = false;
-    msg = "<p>Everything is reset. Your score, bars and settings are back to the start.</p>";
+    do {
+      if (set === "Freestyle") fts = pick(Object.keys(TS));
+      fresh2();
+    } while (now() === old);
+    msg = set === "Freestyle" ? "<p>Everything is reset. Here is an empty bar in a random time signature.</p>" : "<p>Everything is reset. Here is a new random bar.</p>";
     draw2();
     scrollTo(0, 0);
   };
