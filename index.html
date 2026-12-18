@@ -83,7 +83,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div class="acts" id="mv"><button id="left">← Move note</button><button id="right">Move note →</button></div>
 <div class="keys" id="keys" role="group" aria-label="Rests to place"></div>
 <div class="acts"><button id="check">Check</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="show">Show answer</button><button id="next">Next bar</button></div>
-<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 19</span></div>
+<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 20</span></div>
 <div id="out" aria-live="polite"></div>
 <section class="compare" id="beat"><h2>What is a beat?</h2>
 <p>A beat is the steady pulse you tap your foot to. Notes can be faster or slower than the beat, but the taps stay even. (5/8 and 7/8 are the exception: they mix short and long taps.) The time signature tells you how long each beat is.</p>
@@ -290,7 +290,7 @@ const starts = (it) => {
     return s;
   });
 };
-const beamable = (x) => !!x && !x.r && x.d < 4;
+const beamable = (x) => !!x && !x.r && !x.e && x.d < 4;
 const isStart = (ts, p) => p >= sum(TS[ts]) || at(ts, p).o === 0;
 function noteRule(ts, p, d) {
   const b = at(ts, p), w = word(ts), n = b.i + 1, e = p + d, simple = /\/4$/.test(ts), N = NAME[d].toLowerCase();
@@ -774,7 +774,9 @@ function judgeChallenge(ch, it) {
     $("mv").hidden = set !== "Note position" || lev() >= 5;
     $("fs").hidden = !F;
     $("edit").hidden = !F || sel === null || !it[sel];
-    if (!$("edit").hidden) $("editline").textContent = symName(sel) + " is chosen. Move or delete it, or tap a key below to change it." + (beamable(it[sel]) ? " To beam it, tap another short note." : "");
+    if ($("edit").hidden) editNote = "";
+    if (!$("edit").hidden) $("editline").textContent = editNote + symName(sel) + (" is at " + spot(fts, sum(it.slice(0, sel).map((x) => x.d)))).replace("at halfway", "halfway") + ". Move or delete it, or tap a key below to change it." + (beamable(it[sel]) ? " To beam it, tap another short note." : "");
+    editNote = "";
     $("fts").value = fts;
     $("keys").hidden = G;
     $("undo").hidden = G;
@@ -791,7 +793,7 @@ function judgeChallenge(ch, it) {
     $("score").textContent = F && !C ? "Freestyle isn’t scored without a challenge" : total ? "".concat(right, " of ").concat(total, " right on the first check") : "No answers checked yet";
     $("beambox").hidden = !free() || !beamPairs().length;
     $("bar").style.cursor = free() ? "pointer" : "";
-    $("beamrow").innerHTML = free() ? beamPairs().map((i) => '<button id="b'.concat(i, '" data-b="').concat(i, '" aria-pressed="').concat(!!bm[i], '" aria-label="Beam ').concat(i + 1, " to ").concat(i + 2, '">').concat(i + 1, "–").concat(i + 2, "</button>")).join("") : "";
+    $("beamrow").innerHTML = free() ? beamPairs().map((i) => '<button id="b'.concat(i, '" data-b="').concat(i, '" aria-pressed="').concat(!!bm[i], '" aria-label="Beam ').concat(num(i), " to ").concat(num(i) + 1, '">').concat(num(i), "–").concat(num(i) + 1, "</button>")).join("") : "";
     if (!free()) {
       $("bar").setAttribute("viewBox", "0 0 360 150");
       $("bar").style.width = "100%";
@@ -821,8 +823,12 @@ function judgeChallenge(ch, it) {
     h += '<g font-family="Libre Caslon Text,Georgia,serif" font-weight="700" font-size="25" text-anchor="middle" fill="var(--ink)"><text x="34" y="79">'.concat(a, '</text><text x="34" y="99">').concat(b, "</text></g>");
     if (sel !== null) h += '<rect x="'.concat(xs[sel] - 10, '" y="12" width="22" height="86" rx="5" fill="none" stroke="var(--felt)" stroke-width="2.5"/>');
     it.forEach((x, i) => {
+      if (x.e) {
+        h += '<rect x="' + (X(P[i]) + 1) + '" y="54" width="' + (x.d * u - 2) + '" height="52" rx="4" fill="none" stroke="var(--felt)" stroke-width="2" stroke-dasharray="5 4"/>';
+        return;
+      }
       const inRun = runs.some((r) => i >= r[0] && i <= r[1]), cx = x.w ? (X(0) + X(L)) / 2 : X(P[i]) + 9;
-      h += '<g transform="translate('.concat(cx, ' 80)" fill="currentColor" style="color:').concat(col(i), '">').concat(x.r ? R[x.w ? 16 : x.d] : note2(x.d, inRun), '</g><text x="').concat(cx, '" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="').concat(col(i), '">').concat(i + 1, "</text>");
+      h += '<g transform="translate('.concat(cx, ' 80)" fill="currentColor" style="color:').concat(col(i), '">').concat(x.r ? R[x.w ? 16 : x.d] : note2(x.d, inRun), '</g><text x="').concat(cx, '" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="').concat(col(i), '">').concat(num(i), "</text>");
     });
     runs.forEach(([a2, z]) => {
       const sx = (i) => X(P[i]) + 14.3, ln = (x1, x2, y) => '<path d="M'.concat(x1 - 0.7, " ").concat(y, "H").concat(x2 + 0.7, '" stroke="var(--ink)" stroke-width="4"/>');
@@ -851,7 +857,7 @@ function judgeChallenge(ch, it) {
     let i = -1, best = 24;
     xs.forEach((c, k) => {
       const d = Math.abs(c - x);
-      if (d < best) {
+      if (d < best && !it[k].e) {
         best = d;
         i = k;
       }
@@ -861,7 +867,7 @@ function judgeChallenge(ch, it) {
       msg = "";
       return draw2();
     }
-    const nm = (k) => "number ".concat(k + 1, " is a ").concat(NAME[it[k].w ? 16 : it[k].d].toLowerCase(), " ").concat(it[k].r ? "rest" : "note");
+    const nm = (k) => "number ".concat(num(k), " is a ").concat(NAME[it[k].w ? 16 : it[k].d].toLowerCase(), " ").concat(it[k].r ? "rest" : "note");
     fr = null;
     if (set === "Freestyle" && (!beamable(it[i]) || sel !== null && !beamable(it[sel]))) {
       sel = sel === i ? null : i;
@@ -875,7 +881,7 @@ function judgeChallenge(ch, it) {
         msg = "";
         return draw2();
       }
-      return say("Note ".concat(i + 1, " chosen. Now tap the last note of the group, or tap note ").concat(i + 1, " again to separate it."));
+      return say("Note ".concat(num(i), " chosen. Now tap the last note of the group, or tap note ").concat(num(i), " again to separate it."));
     }
     const a = Math.min(sel, i), z = Math.max(sel, i);
     sel = null;
@@ -883,20 +889,28 @@ function judgeChallenge(ch, it) {
       save();
       if (a) bm[a - 1] = false;
       bm[a] = false;
-      return say("Note ".concat(a + 1, " is separate."));
+      return say("Note ".concat(num(a), " is separate."));
     }
-    for (let k = a; k <= z; k++) if (!beamable(it[k])) return say("Notes ".concat(a + 1, "–").concat(z + 1, " can’t share this beam, because ").concat(nm(k), "."));
+    for (let k = a; k <= z; k++) if (!beamable(it[k])) return say(it[k].e ? "Fill the empty space between those notes first." : "Notes ".concat(num(a), "–").concat(num(z), " can’t share this beam, because ").concat(nm(k), "."));
     save();
     if (a) bm[a - 1] = false;
     for (let k = a; k < z; k++) bm[k] = true;
     bm[z] = false;
-    say("Notes ".concat(a + 1, "–").concat(z + 1, " are grouped. Press Check when you’re ready."));
+    say("Notes ".concat(num(a), "–").concat(num(z), " are grouped. Press Check when you’re ready."));
   }, addF2 = function(d) {
     if (sel !== null && it[sel]) return editReplace(d);
     const L = sum(TS[fts]), left = L - fend();
     fr = null;
     sel = null;
     msg = "";
+    const hole = it.findIndex((x) => x.e);
+    if (hole >= 0 && !(kind === "r" && d === 16)) {
+      if (d > it[hole].d) return say("A " + NAME[d].toLowerCase() + (kind === "r" ? " rest" : " note") + " is too long for the first empty space.");
+      edit((a) => {
+        a.splice(hole, 1, kind === "r" ? { d, r: 1 } : { d, s: newPitch() }, { d: it[hole].d - d, e: 1 });
+      });
+      return draw2();
+    }
     if (!left) return say("The bar is already full. Press Check, or Undo to change the last symbol.");
     if (kind === "r" && d === 16) {
       if (it.length) return say("A semibreve rest stands for a completely silent bar here. Press Clear first to use it.");
@@ -912,7 +926,8 @@ function judgeChallenge(ch, it) {
   }, checkF2 = function() {
     sel = null;
     const L = sum(TS[fts]), e = fend();
-    if (e < L) return say("The bar isn’t full yet. Continue from ".concat(word(fts), " ").concat(at(fts, e).i + 1, "."));
+    const hole = it.findIndex((x) => x.e), from = hole < 0 ? e : sum(it.slice(0, hole).map((x) => x.d));
+    if (from < L) return say("The bar isn’t full yet. Fill the space from " + spot(fts, from) + ".");
     const P = starts(it);
     msg = "";
     fr = [...it.map((x, i) => x.r ? null : { a: i, z: i, ...noteRule(fts, P[i], x.d) }).filter((r) => r && !r.ok), ...judgeRests(fts, it), ...judgeBeams(fts, it, bm)];
@@ -937,7 +952,7 @@ function judgeChallenge(ch, it) {
     bm = set === "Grouping" && lev() === 6 && loose ? fewestBeams(fts, it) : autoBeam(fts, it);
     counted = true;
     fr = null;
-    if (fend() < sum(TS[fts])) return say("Beamed by beat so far. Fill the bar to check it all.");
+    if (!isFull()) return say("Beamed by beat so far. Fill the bar to check it all.");
     checkF2();
     msg = set === "Grouping" ? "The answer" : fr.every((r) => r.ok) ? "Beams by beat" : "Beams fixed, but check these";
     draw2();
@@ -1026,7 +1041,7 @@ function judgeChallenge(ch, it) {
   function engrave(ts, items, boxes, stars, guide, chosen) {
     const L = sum(TS[ts]), K = Math.abs(look.k), u = Array(L).fill(0.95), tx = 42 + (look.c === "b" ? 4 : 0) + K * 9 + (ts.startsWith("12") ? 19 : 13), x0 = tx + (ts.startsWith("12") ? 24 : 20);
     items.forEach((x) => {
-      if (x.w || x.placed) return;
+      if (x.w || x.placed || x.e) return;
       const w = WIDE[x.d];
       for (let i = 0; i < x.d; i++) u[x.p + i] = x.d === 1 ? w : i ? (w - 1.1) / (x.d - 1) : 1.1;
     });
@@ -1052,9 +1067,12 @@ function judgeChallenge(ch, it) {
     }
     const t = ts.split(" ")[0].split("/");
     h += '<g font-family="Libre Caslon Text,Georgia,serif" font-weight="700" font-size="25" text-anchor="middle" fill="' + ink + '"><text x="' + tx + '" y="79">' + t[0] + '</text><text x="' + tx + '" y="99">' + t[1] + "</text></g>";
+    items.forEach((x) => {
+      if (x.e) boxes = boxes.concat({ a: x.p, z: x.p + x.d, cur: true });
+    });
     const pos = items.map((x) => x.w ? (X(0) + X(L)) / 2 : X(x.p) + 9);
     let n = 0;
-    const Y = items.map((x) => x.r ? 80 : 100 - 5 * (x.s === void 0 ? look.s[n++ % look.s.length] : x.s));
+    const Y = items.map((x) => x.r || x.e ? 80 : 100 - 5 * (x.s === void 0 ? look.s[n++ % look.s.length] : x.s));
     if (chosen !== null && items[chosen]) h += '<rect x="' + (pos[chosen] - 11) + '" y="22" width="23" height="116" rx="5" fill="none" stroke="var(--felt)" stroke-width="2.5"/>';
     boxes.forEach((b) => {
       if (b.cur) h += '<rect x="' + (X(b.a) + 1) + '" y="54" width="' + (X(b.z) - X(b.a) - 2) + '" height="52" rx="4" fill="none" stroke="var(--felt)" stroke-width="1.5" stroke-dasharray="4 4"/>';
@@ -1072,6 +1090,7 @@ function judgeChallenge(ch, it) {
       a = z;
     }
     items.forEach((x, i) => {
+      if (x.e) return;
       const g = sign[i], y = Y[i], open = x.d >= 8;
       let m;
       if (x.r) m = R[x.w > 1 ? x.w : x.w ? 16 : x.d];
@@ -1118,7 +1137,7 @@ function judgeChallenge(ch, it) {
   }
   function engraveFree(col, runs) {
     const P = starts(it), end = fend(), L = sum(TS[fts]);
-    const items = it.map((x, i) => ({ p: P[i], d: x.d, r: x.r, w: x.w, s: x.s, col: col(i), num: i + 1, join: runs.some((k) => i >= k[0] && i < k[1]) }));
+    const items = it.map((x, i) => ({ p: P[i], d: x.d, r: x.r, w: x.w, s: x.s, e: x.e, col: col(i), num: x.e ? 0 : num(i), join: runs.some((k) => i >= k[0] && i < k[1]) }));
     return engrave(fts, items, end < L ? [{ a: end, z: L, cur: true }] : [], [], !!fr || lev() < 5 && $("beats").checked, sel);
   }
   var note = note2, draw = draw2, chrome = chrome2, drawF = drawF2, tapNote = tapNote2, addF = addF2, checkF = checkF2, showF = showF2, freshF = freshF2, split = split2, move = move2, fresh = fresh2;
@@ -1191,50 +1210,89 @@ function judgeChallenge(ch, it) {
     hist.push(JSON.stringify([it, bm]));
     if (hist.length > 100) hist.shift();
   };
-  const symName = (k) => cap((it[k].w ? "semibreve" : NAME[it[k].d].toLowerCase()) + (it[k].r ? " rest " : " note ") + (k + 1));
-  const editMove = (n) => {
-    const a = sel, b = sel + n;
-    if (a === null || !it[a]) return;
-    if (!it[b]) return say("This is already the " + (n < 0 ? "first" : "last") + " symbol in the bar.");
+  // Freestyle bars may hold empty spaces, {d, e: 1}, where nothing has been placed yet. They have no number.
+  let editNote = "";
+  const num = (k) => it.slice(0, k + 1).filter((x) => !x.e).length;
+  const isFull = () => fend() === sum(TS[fts]) && !it.some((x) => x.e);
+  const symName = (k) => cap((it[k].w ? "semibreve" : NAME[it[k].d].toLowerCase()) + (it[k].r ? " rest " : " note ") + num(k));
+  const editSay = (s) => {
+    editNote = s + " ";
+    draw2();
+  };
+  // Change the list with f, keeping each beam with its notes, then tidy up the empty spaces
+  const edit = (f) => {
     save();
-    [it[a], it[b]] = [it[b], it[a]];
-    const i = Math.min(a, b);
-    if (i) bm[i - 1] = false;
-    bm[i] = bm[i + 1] = false;
-    sel = b;
+    const a = it.map((x, i) => ({ ...x, j: !!bm[i] })), keep = f(a) || null, b = [];
+    a.forEach((x) => {
+      const z = b[b.length - 1];
+      if (x.e && x.d <= 0) return;
+      if (x.e && z && z.e) z.d += x.d;
+      else b.push(x);
+    });
+    while (b.length && b[b.length - 1].e) b.pop();
+    bm = b.map((x, i) => x.j && beamable(x) && beamable(b[i + 1]));
+    sel = keep ? b.indexOf(keep) : null;
+    it = b.map((x) => {
+      const y = { ...x };
+      delete y.j;
+      return y;
+    });
     fr = null;
     msg = "";
+  };
+  const editMove = (n) => {
+    const i = sel, x = it[i], L = sum(TS[fts]);
+    if (i === null || !x) return;
+    const y = it[i + n], space = y ? y.e ? y.d : 0 : n > 0 ? L - fend() : 0;
+    if (x.w || !y && !space) return editSay(n < 0 ? "It is already at the start of the bar." : "There is no more space after it.");
+    edit((a) => {
+      const m = a[i];
+      m.j = false;
+      if (a[i - 1]) a[i - 1].j = false;
+      if (y && !y.e) {
+        a[i + n].j = false;
+        a[i] = a[i + n];
+        a[i + n] = m;
+      } else {
+        const p = sum(it.slice(0, i).map((v) => v.d)), step = Math.min(space, x.d % 2 || p % 2 ? 1 : 2);
+        if (a[i + 1]) a[i + 1].e && (a[i + 1].d -= n * step);
+        if (n > 0) a.splice(i, 0, { d: step, e: 1 });
+        else {
+          a[i - 1].d -= step;
+          if (a[i + 1] && !a[i + 1].e) a.splice(i + 1, 0, { d: step, e: 1 });
+        }
+      }
+      return m;
+    });
     draw2();
   };
   const editDelete = () => {
     if (sel === null || !it[sel]) return;
-    save();
-    const i = sel, name = symName(i), both = i > 0 && bm[i - 1] && bm[i];
-    it.splice(i, 1);
-    bm.splice(i, 1);
-    if (i) bm[i - 1] = both;
-    sel = null;
-    fr = null;
-    say(name + " was deleted. The symbols after it have moved up to fill the space.");
+    const i = sel, name = symName(i);
+    edit((a) => {
+      if (i && !(a[i - 1].j && a[i].j)) a[i - 1].j = false;
+      a[i] = { d: a[i].d, e: 1 };
+      if (i && a[i - 1].j) a[i - 1].j = false;
+    });
+    say(name + " was deleted.");
   };
   const editReplace = (d) => {
-    const i = sel, rest = kind === "r", L = sum(TS[fts]), room = L - fend() + it[i].d;
+    const i = sel, rest = kind === "r", L = sum(TS[fts]), x = it[i], after = it[i + 1] && it[i + 1].e ? it[i + 1].d : 0, grow = d - x.d;
     if (rest && d === 16) {
-      if (it.length > 1) return say("A semibreve rest stands for a completely silent bar here. Press Clear first to use it.");
+      if (it.length > 1) return editSay("A semibreve rest only goes in an empty bar.");
       save();
       it = [{ d: L, r: 1, w: 1 }];
-    } else {
-      if (d > room) return say("A " + NAME[d].toLowerCase() + (rest ? " rest" : " note") + " is too long to fit there. Delete something first.");
-      save();
-      it[i] = rest ? { d, r: 1 } : { d, s: it[i].s === void 0 ? newPitch() : it[i].s };
-      if (!beamable(it[i])) {
-        if (i) bm[i - 1] = false;
-        bm[i] = false;
-      }
+      bm = [];
+      sel = null;
+      return draw2();
     }
-    sel = null;
-    fr = null;
-    msg = "";
+    if (grow > after + L - fend()) return editSay("A " + NAME[d].toLowerCase() + (rest ? " rest" : " note") + " is too long to fit there.");
+    edit((a) => {
+      const s = x.s === void 0 ? newPitch() : x.s, y = rest ? { d, r: 1 } : { d, s, j: a[i].j };
+      a[i] = y;
+      if (grow < 0) a.splice(i + 1, 0, { d: -grow, e: 1 });
+      else if (after) a[i + 1].d -= Math.min(after, grow);
+    });
     draw2();
   };
   const newPitch = () => look.s[it.filter((x) => !x.r).length % look.s.length];
