@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Rests and grouping trainer</title>
-<meta name="claude:search" content="Interactive music theory practice for placing rests in a bar, in the style of ABRSM Grade 5. Build a bar freely from notes and rests and beam it, or beam a given bar. Tap rests to fill the silent gaps between notes on a staff, then check to see why each rest is right or wrong. A note can be moved along the bar to see when rests must split. Covers simple, compound and irregular time with endless questions. Red felt and white piano key look; also a rest grouping quiz or rhythm exercise.">
+<meta name="claude:search" content="Interactive music theory practice for placing rests in a bar, in the style of ABRSM Grade 5. Fill silent gaps with rests, beam a bar by tapping the first and last note of each group, or build a bar freely from notes and rests and beam it, or beam a given bar. Tap rests to fill the silent gaps between notes on a staff, then check to see why each rest is right or wrong. A note can be moved along the bar to see when rests must split. Covers simple, compound and irregular time with endless questions. Red felt and white piano key look; also a rest grouping quiz or rhythm exercise.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -27,17 +27,17 @@ header .w{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between
 .modes button{padding:4px 11px}
 .modes [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;max-width:100%}
-.roll{overflow-x:auto}#beamrow span{flex:1 1 100%;font-size:15px}#beamrow button{min-width:52px}
+.roll{overflow-x:auto}#tabs button{flex:1 1 90px}#bar{touch-action:manipulation;-webkit-tap-highlight-color:transparent}summary{min-height:44px;line-height:44px;font-size:15px;color:var(--mute);cursor:pointer}#beamrow button{min-width:52px}
 [hidden]{display:none!important}
 #ask{margin:8px 0 0;font-weight:600}
 </style>
 <header><div class="w"><h1>Rests and grouping trainer</h1><span id="score">No answers checked yet</span></div></header>
 <main class="w sheet">
 <div class="paper">
-<div class="modes"><label>Practice <select id="mode"></select></label></div>
+<div class="modes" id="tabs" role="group" aria-label="Practice"><button id="t-Rests">Rests</button><button id="t-Grouping">Grouping</button><button id="t-Freestyle">Freestyle</button></div><div class="modes" id="rw"><label>Type <select id="mode"></select></label></div>
 <p id="ask"></p>
 <div class="roll"><svg id="bar" viewBox="0 0 360 150" role="img" aria-label="Bar of music"></svg></div>
-<div class="modes" id="beamrow" role="group" aria-label="Beams"></div>
+<details id="beambox"><summary>Use beam buttons instead</summary><div class="modes" id="beamrow" role="group" aria-label="Beams"></div></details>
 </div>
 <style>
 .keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:#1a1516;padding:3px;border-radius:8px;margin-top:14px}
@@ -314,7 +314,10 @@ function makeGroup() {
     snap();
   }, chrome2 = function() {
     const F = set === "Freestyle", G = set === "Grouping";
-    $("mode").value = set;
+    if (!free()) restSet = set;
+    $("mode").value = restSet;
+    $("rw").hidden = free();
+    ["Rests", "Grouping", "Freestyle"].forEach((t) => $("t-" + t).setAttribute("aria-pressed", t === (free() ? set : "Rests")));
     $("mv").hidden = set !== "Note position";
     $("fs").hidden = !F;
     $("fts").value = fts;
@@ -330,8 +333,9 @@ function makeGroup() {
       $("keys").innerHTML = (k === "n" ? [16, 12, 8, 6, 4, 3, 2, 1] : [16, ...SIZES]).map((d) => '<button data-d="'.concat(d, '"><svg viewBox="').concat(k === "n" ? "-20 -33 40 46" : "-20 -22 40 46", '" fill="currentColor" aria-hidden="true">').concat(k === "n" ? note2(d) : R[d], "</svg>").concat(NAME[d], "</button>")).join("");
     }
     $("score").textContent = F ? "Freestyle isn’t scored" : total ? "".concat(right, " of ").concat(total, " right on the first check") : "No answers checked yet";
-    $("beamrow").hidden = !free() || !beamPairs().length;
-    $("beamrow").innerHTML = free() ? "<span>Beams: choose a pair to join or separate</span>" + beamPairs().map((i) => '<button id="b'.concat(i, '" data-b="').concat(i, '" aria-pressed="').concat(!!bm[i], '" aria-label="Beam ').concat(i + 1, " to ").concat(i + 2, '">').concat(i + 1, "–").concat(i + 2, "</button>")).join("") : "";
+    $("beambox").hidden = !free() || !beamPairs().length;
+    $("bar").style.cursor = free() ? "pointer" : "";
+    $("beamrow").innerHTML = free() ? beamPairs().map((i) => '<button id="b'.concat(i, '" data-b="').concat(i, '" aria-pressed="').concat(!!bm[i], '" aria-label="Beam ').concat(i + 1, " to ").concat(i + 2, '">').concat(i + 1, "–").concat(i + 2, "</button>")).join("") : "";
     if (!free()) {
       $("bar").setAttribute("viewBox", "0 0 360 150");
       $("bar").style.width = "100%";
@@ -346,6 +350,8 @@ function makeGroup() {
       for (let k = r.a; k <= r.z; k++) (r.ok ? good : bad).add(k);
     });
     const col = (i) => bad.has(i) ? "var(--bad)" : good.has(i) ? "var(--ok)" : "var(--ink)";
+    xs = it.map((x, i) => x.w ? (X(0) + X(L)) / 2 : X(P[i]) + 9);
+    if (sel !== null && !it[sel]) sel = null;
     let h = "", s = 0;
     if ($("beats").checked || fr) TS[fts].forEach((g, i) => {
       h += '<rect x="'.concat(X(s), '" y="30" width="').concat(g * u, '" height="90" fill="var(--soft)" opacity="').concat(i % 2 ? 0 : 1, '"/><text x="').concat(X(s) + 9, '" y="138" text-anchor="middle" font-size="14" fill="var(--mute)">').concat(i + 1, "</text>");
@@ -355,6 +361,7 @@ function makeGroup() {
     h += '<path d="M'.concat(W - 8, ' 60v40M6 60v40" stroke="var(--ink)" stroke-width="1.6"/>');
     const [a, b] = fts.split(" ")[0].split("/");
     h += '<g font-family="Libre Caslon Text,Georgia,serif" font-weight="700" font-size="25" text-anchor="middle" fill="var(--ink)"><text x="34" y="79">'.concat(a, '</text><text x="34" y="99">').concat(b, "</text></g>");
+    if (sel !== null) h += '<rect x="'.concat(xs[sel] - 10, '" y="12" width="22" height="86" rx="5" fill="none" stroke="var(--felt)" stroke-width="2.5"/>');
     it.forEach((x, i) => {
       const inRun = runs.some((r) => i >= r[0] && i <= r[1]), cx = x.w ? (X(0) + X(L)) / 2 : X(P[i]) + 9;
       h += '<g transform="translate('.concat(cx, ' 80)" fill="currentColor" style="color:').concat(col(i), '">').concat(x.r ? R[x.w ? 16 : x.d] : note2(x.d, inRun), '</g><text x="').concat(cx, '" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="').concat(col(i), '">').concat(i + 1, "</text>");
@@ -370,7 +377,7 @@ function makeGroup() {
     if (end < L) h += '<rect x="'.concat(X(end) + 1, '" y="54" width="').concat((L - end) * u - 2, '" height="52" rx="4" fill="none" stroke="var(--felt)" stroke-width="2" stroke-dasharray="5 4"/>');
     $("bar").innerHTML = h;
     $("ask").textContent = set === "Grouping" ? "".concat(fts.replace(/\+/g, " + "), ": beam these notes correctly") + (W > 360 ? ". Swipe the bar sideways." : "") : "".concat(fts.replace(/\+/g, " + "), ": build your own bar") + (W > 360 ? ". Swipe the bar sideways." : "");
-    let o = msg || (set === "Grouping" ? "<p>Join the notes that belong together, then press Check.</p>" : "<p>Add notes and rests until the bar is full. Join short notes with the beam buttons, then press Check.</p>");
+    let o = msg || (set === "Grouping" ? "<p>Tap the first note of a group, then the last one. Everything between them is beamed together. Tap the same note twice to separate it.</p>" : "<p>Add notes and rests until the bar is full. To beam short notes, tap the first one, then the last one.</p>");
     if (fr) {
       const wrong = fr.filter((r) => !r.ok), ok = !wrong.length, li = (r) => {
         const one = r.a === r.z, t = one ? "".concat(r.a + 1, ". ").concat(NAME[it[r.a].w ? 16 : it[r.a].d], " ").concat(it[r.a].r ? "rest" : "note") : "Notes ".concat(r.a + 1, "–").concat(r.z + 1, ", ").concat(r.miss ? "not beamed" : "beamed");
@@ -380,9 +387,43 @@ function makeGroup() {
     }
     $("out").innerHTML = o;
     snap();
+  }, tapNote2 = function(x) {
+    let i = -1, best = 24;
+    xs.forEach((c, k) => {
+      const d = Math.abs(c - x);
+      if (d < best) {
+        best = d;
+        i = k;
+      }
+    });
+    if (i < 0) {
+      sel = null;
+      msg = "";
+      return draw2();
+    }
+    const nm = (k) => "number ".concat(k + 1, " is a ").concat(NAME[it[k].w ? 16 : it[k].d].toLowerCase(), " ").concat(it[k].r ? "rest" : "note");
+    fr = null;
+    if (!beamable(it[i])) return say("Only quavers, dotted quavers and semiquavers can be beamed, and ".concat(nm(i), "."));
+    if (sel === null) {
+      sel = i;
+      return say("Note ".concat(i + 1, " chosen. Now tap the last note of the group, or tap note ").concat(i + 1, " again to separate it."));
+    }
+    const a = Math.min(sel, i), z = Math.max(sel, i);
+    sel = null;
+    if (a === z) {
+      if (a) bm[a - 1] = false;
+      bm[a] = false;
+      return say("Note ".concat(a + 1, " is separate."));
+    }
+    for (let k = a; k <= z; k++) if (!beamable(it[k])) return say("Notes ".concat(a + 1, "–").concat(z + 1, " can’t share this beam, because ").concat(nm(k), "."));
+    if (a) bm[a - 1] = false;
+    for (let k = a; k < z; k++) bm[k] = true;
+    bm[z] = false;
+    say("Notes ".concat(a + 1, "–").concat(z + 1, " are grouped. Press Check when you’re ready."));
   }, addF2 = function(d) {
     const L = sum(TS[fts]), left = L - fend();
     fr = null;
+    sel = null;
     msg = "";
     if (!left) return say("The bar is already full. Press Check, or Undo to change the last symbol.");
     if (kind === "r" && d === 16) {
@@ -395,6 +436,7 @@ function makeGroup() {
     bm[it.length - 1] = false;
     draw2();
   }, checkF2 = function() {
+    sel = null;
     const L = sum(TS[fts]), e = fend();
     if (e < L) return say("The bar isn’t full yet. Continue from ".concat(word(fts), " ").concat(at(fts, e).i + 1, "."));
     const P = starts(it);
@@ -407,6 +449,7 @@ function makeGroup() {
     }
     draw2();
   }, showF2 = function() {
+    sel = null;
     bm = autoBeam(fts, it);
     counted = true;
     fr = null;
@@ -415,6 +458,7 @@ function makeGroup() {
     msg = set === "Grouping" ? "The answer" : fr.every((r) => r.ok) ? "Beams by beat" : "Beams fixed, but check these";
     draw2();
   }, freshF2 = function() {
+    sel = null;
     if (set === "Grouping") {
       const g = makeGroup();
       fts = g.ts;
@@ -448,9 +492,9 @@ function makeGroup() {
     counted = false;
     draw2();
   };
-  var note = note2, draw = draw2, chrome = chrome2, drawF = drawF2, addF = addF2, checkF = checkF2, showF = showF2, freshF = freshF2, split = split2, move = move2, fresh = fresh2;
+  var note = note2, draw = draw2, chrome = chrome2, drawF = drawF2, tapNote = tapNote2, addF = addF2, checkF = checkF2, showF = showF2, freshF = freshF2, split = split2, move = move2, fresh = fresh2;
   const $ = (i) => document.getElementById(i);
-  let set = "Freestyle", q = { ts: "4/4", notes: [{ p: 4, d: 8 }] }, put = [], res = null, msg = "", right = 0, total = 0, counted = false;
+  let set = "Note position", q = { ts: "4/4", notes: [{ p: 4, d: 8 }] }, put = [], res = null, msg = "", right = 0, total = 0, counted = false;
   try {
     const s = localStorage.getItem("rest-mode");
     if (SETS[s] || s === "Freestyle" || s === "Grouping") set = s;
@@ -477,7 +521,8 @@ function makeGroup() {
     var _a2, _b2, _c2;
     (_c2 = (_b2 = (_a2 = window.claude) == null ? void 0 : _a2.hot) == null ? void 0 : _b2.snapshot) == null ? void 0 : _c2.call(_b2, () => ({ set, q, put, right, total, counted, fts, it, bm, kind }));
   };
-  const MODES = [["Build", ["Freestyle", "Grouping"]], ["Fill in rests", Object.keys(SETS)]];
+  const LABEL = { "Note position": "Where the note lands", Mixed: "Mixed bars" };
+  let restSet = "Note position", sel = null, xs = [];
   let fts = "4/4", it = [], bm = [], fr = null, kind = "n";
   const free = () => set === "Freestyle" || set === "Grouping";
   const beamPairs = () => it.map((x, i) => i).filter((i) => beamable(it[i]) && beamable(it[i + 1]));
@@ -509,6 +554,7 @@ function makeGroup() {
   $("undo").onclick = () => {
     var _a2;
     if (free()) {
+      sel = null;
       it.pop();
       bm.length = it.length;
       if (it.length) bm[it.length - 1] = false;
@@ -526,6 +572,7 @@ function makeGroup() {
   };
   $("clear").onclick = () => {
     if (free()) {
+      sel = null;
       if (set === "Freestyle") it = [];
       bm = [];
       fr = null;
@@ -563,16 +610,25 @@ function makeGroup() {
   };
   $("next").onclick = fresh2;
   $("beats").onchange = draw2;
-  $("mode").innerHTML = MODES.map(([l, a]) => '<optgroup label="'.concat(l, '">').concat(a.map((m) => "<option>".concat(m, "</option>")).join(""), "</optgroup>")).join("");
+  $("mode").innerHTML = Object.keys(SETS).map((m) => '<option value="'.concat(m, '">').concat(LABEL[m] || m, "</option>")).join("");
   $("fts").innerHTML = Object.keys(TS).map((t) => "<option>".concat(t, "</option>")).join("");
-  $("mode").onchange = (e) => {
-    set = e.target.value;
+  const go = (m) => {
+    set = m;
     try {
       localStorage.setItem("rest-mode", set);
     } catch {
     }
     if (set === "Freestyle") fts = "4/4";
     fresh2();
+  };
+  $("mode").onchange = (e) => go(e.target.value);
+  ["Rests", "Grouping", "Freestyle"].forEach((t) => {
+    $("t-" + t).onclick = () => go(t === "Rests" ? restSet : t);
+  });
+  $("bar").onclick = (e) => {
+    if (!free()) return;
+    const b = $("bar").getBoundingClientRect(), W = +$("bar").getAttribute("viewBox").split(" ")[2];
+    tapNote2((e.clientX - b.left) / b.width * W);
   };
   $("fts").onchange = (e) => {
     fts = e.target.value;
@@ -590,6 +646,7 @@ function makeGroup() {
     const i = e.target.dataset.b;
     if (i === void 0) return;
     bm[i] = !bm[i];
+    sel = null;
     fr = null;
     msg = "";
     draw2();
