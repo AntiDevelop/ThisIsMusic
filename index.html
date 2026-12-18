@@ -576,6 +576,24 @@ function deathChallenge(ts) {
     if (g.ts === ts) return { ts, it: g.it, need: tally(g.it), exact: true, ex: g.ex };
   }
 }
+// Make many random questions and keep the one whose kind, then rhythm, was used longest ago
+function freshest(past, make1, keyOf1, kindOf) {
+  const age = (k) => {
+    for (let i = past.length - 1; i >= 0; i--) if (past[i][0] === k || past[i][1] === k) return past.length - i;
+    return 1e3;
+  };
+  let best = null, top = -1;
+  for (let n = 0; n < 40; n++) {
+    const x = make1(), key = keyOf1(x), kind = kindOf(x), score = (kind ? Math.min(age(kind), 5) : 5) * 1e4 + Math.min(age(key), 30) + Math.random();
+    if (score > top) {
+      top = score;
+      best = [x, key, kind];
+    }
+  }
+  past.push([best[1], best[2]]);
+  if (past.length > 60) past.shift();
+  return best[0];
+}
 const exBox = (e) => e ? '<div class="why"><b>The exception: ' + e.n + "</b><br>" + e.w + "</div>" : "";
 function makeGroup(l = 4) {
   if (l === 6) return deathGroup();
@@ -865,12 +883,12 @@ function judgeChallenge(ch, it) {
     ch = null;
     gex = null;
     if (set === "Freestyle" && lev()) {
-      ch = makeChallenge(keep === true ? fts : pick(levelTS("All", lev())), lev());
+      ch = next("Freestyle", () => makeChallenge(keep === true ? fts : pick(levelTS("All", lev())), lev()), (x) => x.ts + JSON.stringify(x.need), (x) => x.ex && x.ex.n);
       fts = ch.ts;
       gex = ch.ex;
     }
     if (set === "Grouping") {
-      const g = makeGroup(lev());
+      const g = next("Grouping", () => makeGroup(lev()), (x) => x.ts + JSON.stringify(x.it), (x) => x.ex && x.ex.n);
       fts = g.ts;
       it = g.it;
       gex = g.ex;
@@ -897,10 +915,7 @@ function judgeChallenge(ch, it) {
   }, fresh2 = function() {
     if (free()) return freshF2();
     look = makeLook();
-    const old = JSON.stringify(q);
-    do {
-      q = make(set, lev());
-    } while (JSON.stringify(q) === old);
+    q = next("Rests", () => make(set, lev()), (x) => x.ts + JSON.stringify(x.notes), (x) => x.ex && x.ex.n);
     put = [];
     res = null;
     msg = "";
@@ -1084,6 +1099,21 @@ function judgeChallenge(ch, it) {
   const tab = () => free() ? set : "Rests", lev = () => lv[tab()];
   const guides = () => {
     $("beats").checked = lev() < 4;
+  };
+  // Remember recent questions in each tab, so the same ones don't come back soon
+  let past = { Rests: [], Grouping: [], Freestyle: [] };
+  try {
+    const s = JSON.parse(localStorage.getItem("rest-past"));
+    if (s && s.Rests && s.Grouping && s.Freestyle) past = s;
+  } catch {
+  }
+  const next = (tab1, make1, keyOf1, kindOf) => {
+    const x = freshest(past[tab1], make1, keyOf1, kindOf);
+    try {
+      localStorage.setItem("rest-past", JSON.stringify(past));
+    } catch {
+    }
+    return x;
   };
   let gex = null, restSet = "Note position", sel = null, xs = [];
   let fts = "4/4", it = [], bm = [], fr = null, kind = "n";
