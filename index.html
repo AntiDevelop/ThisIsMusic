@@ -36,7 +36,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div class="modes" id="tabs" role="group" aria-label="Practice"><button id="t-Rests">Rests</button><button id="t-Grouping">Grouping</button><button id="t-Freestyle">Freestyle</button></div><div class="modes"><label>Level <select id="level"></select></label><label id="rw">Type <select id="mode"></select></label></div>
 <p id="ask"></p>
 <div class="roll"><svg id="bar" viewBox="0 0 360 150" role="img" aria-label="Bar of music"></svg></div>
-<details id="beambox"><summary>Use beam buttons instead</summary><div class="modes" id="beamrow" role="group" aria-label="Beams"></div></details>
+<details id="beatbox"><summary>What is a beat?</summary><p>A beat is the steady pulse you tap your foot to. It is not the same as a quaver or a semiquaver.</p><p><b>In this bar:</b> <span id="beatnow"></span></p><p><a href="#beat">See it on the staff</a></p></details><details id="beambox"><summary>Use beam buttons instead</summary><div class="modes" id="beamrow" role="group" aria-label="Beams"></div></details>
 </div>
 <style>
 .keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:#1a1516;padding:3px;border-radius:8px;margin-top:14px}
@@ -60,7 +60,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 .compare{margin-block:36px 0;scroll-margin-top:12px}.compare h2{font-size:26px;margin-bottom:8px}.compare h3{font-size:19px;margin:26px 0 8px;line-height:1.25}.compare p{margin:0 0 8px}
 .compare table{border-collapse:collapse;width:100%;max-width:560px;margin-bottom:10px;font-size:16px}.compare th,.compare td{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}.compare td:last-child{font-weight:700;white-space:nowrap}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.pair svg{display:block;width:100%;height:auto;max-width:340px}.pair b{display:block}.pair span{display:block;font-size:16px;line-height:1.4}.pair .k{color:var(--ok)}.pair .s{color:var(--felt)}
-#bars svg{max-width:400px}@media(max-width:599px){#bars{grid-template-columns:minmax(0,1fr)}}
+#bars svg,#beatbars svg{max-width:400px}#beatbox p{margin:0 0 8px}#beatbox a{color:var(--felt);font-weight:600}@media(max-width:599px){#bars,#beatbars{grid-template-columns:minmax(0,1fr)}}
 #out ul{margin:4px 0;padding-left:20px}#out a{color:var(--felt);font-weight:600;display:inline-block;padding-block:10px}
 .rules{margin-block:36px 48px}
 .rules h2{font-size:26px;margin-bottom:10px}
@@ -73,6 +73,18 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div class="acts"><button id="check">Check</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="show">Show answer</button><button id="next">Next bar</button></div>
 <div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button></div>
 <div id="out" aria-live="polite"></div>
+<section class="compare" id="beat"><h2>What is a beat?</h2>
+<p>A beat is the steady pulse you tap your foot to. Notes can be faster or slower than the beat, but the taps stay even. (5/8 and 7/8 are the exception: they mix short and long taps.) The time signature tells you how long each beat is.</p>
+<h3>Same six quavers, different beats</h3>
+<div class="pair" id="beatbars"></div>
+<h3>How long is one beat?</h3>
+<table><thead><tr><th>Time</th><th>One beat is</th><th>Beats</th></tr></thead><tbody>
+<tr><td>2/4, 3/4, 4/4</td><td>crotchet = 2 quavers = 4 semiquavers</td><td>2, 3, 4</td></tr>
+<tr><td>6/8, 9/8, 12/8</td><td>dotted crotchet = 3 quavers = 6 semiquavers</td><td>2, 3, 4</td></tr>
+<tr><td>5/8, 7/8</td><td>uneven groups of 2 or 3 quavers</td><td>2, 3</td></tr></tbody></table>
+<h3>Four sizes, from big to small</h3>
+<p><b>Bar:</b> everything between two barlines.<br><b>Beat:</b> one foot tap. The beats split up the bar.<br><b>Quaver:</b> a part of a beat. The dashed lines show these.<br><b>Semiquaver:</b> half of a quaver.</p>
+<p>In these rules, 1 + 1 means one beam for each beat. It never means one beam for each quaver.</p></section>
 <section class="compare" id="compare"><h2>Keep together or separate?</h2>
 <p>Beams follow the beat. Rests follow the beat and the quavers inside it. Dashed lines show the quavers inside each beat.</p>
 <div id="pairs"></div>
@@ -372,7 +384,7 @@ function barPlan(ts, items, beams) {
       k = j;
     }
     return "<li><b>" + cap(word(ts)) + " " + (i + 1) + "</b> (" + (word(ts) === "group" || g === 6 ? g / 2 + " quavers" : "1 crotchet, or 2 quavers") + ")<ul>" + list.join("") + "</ul>" + say.join(" ") + "</li>";
-  }).join("") + '</ol>' + (beams ? "<h3>Can beats share a beam?</h3><ul>" + shareLines(ts, items).map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") + '<p><a href="#compare">Compare: keep together or separate?</a></p>';
+  }).join("") + '</ol>' + (beams ? "<h3>Can beats share a beam?</h3><ul>" + shareLines(ts, items).map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") + '<p><a href="#compare">Compare: keep together or separate?</a><br><a href="#beat">What is a beat?</a></p>';
 }
 const FILL = [0, [2, 2, 2, 4], [2, 2, 2, 4, 6], [1, 1, 2, 2, 2, 4, 6], [1, 1, 2, 2, 2, 3, 4, 6], [1, 1, 1, 2, 2, 2, 3, 4, 6]];
 function fillBeat(g, l) {
@@ -545,6 +557,7 @@ function judgeChallenge(ch, it) {
     $("level").innerHTML = LEVELS.map((n, i) => i || F ? '<option value="'.concat(i, '">').concat(n, "</option>") : "").join("");
     $("level").value = lev();
     $("guide").hidden = lev() === 5;
+    $("beatnow").textContent = barLine(free() ? fts : q.ts);
     if (!free()) restSet = set;
     $("mode").value = restSet;
     $("rw").hidden = free();
@@ -1100,6 +1113,8 @@ function judgeChallenge(ch, it) {
     ["Two beats in 4/4: 2 together or 1 + 1?", "One beam is allowed. All four are plain quavers, so beat 2 is easy to find.", small(8, 4, [[0, 2], [2, 2], [4, 2], [6, 2]], [0, 6]), "A new beam on beat 2. Semiquavers make the beat harder to find.", small(8, 4, [[0, 2], [2, 2], [4, 1], [5, 1], [6, 1], [7, 1]], [[0, 2], [4, 7]])],
     ["Quavers mixed with semiquavers", "One beam. Different notes can mix inside the same beat.", small(4, 4, [[0, 2], [2, 1], [3, 1]], [0, 3]), "Two beams. The mix stops at the red line, where beat 2 starts.", small(8, 4, [[0, 2], [2, 1], [3, 1], [4, 1], [5, 1], [6, 2]], [[0, 3], [4, 6]])]
   ].map((x) => "<h3>" + x[0] + '</h3><div class="pair">' + side(1, x[1], x[2]) + side(0, x[3], x[4]) + "</div>").join("");
+  const six = [0, 2, 4, 6, 8, 10].map((p) => [p, 2]);
+  $("beatbars").innerHTML = "<div><b>3/4: tap 3 times</b>" + mini(360, 48, 12, 4, six, [[0, 2], [4, 6], [8, 10]], ["3", "4"]) + "<span>Count 1 and 2 and 3 and. Each tap has 2 quavers.</span></div><div><b>6/8: tap 2 times</b>" + mini(360, 48, 12, 6, six, [[0, 4], [6, 10]], ["6", "8"]) + "<span>Count 1 and a 2 and a. Each tap has 3 quavers.</span></div>";
   $("bars").innerHTML = "<div><b>6/8: four rests</b>" + mini(360, 48, 12, 6, [[0, 2], [2, 2, 1], [4, 2, 1], [6, 2, 1], [8, 1, 1], [9, 1], [10, 2]], [9, 10, 2], ["6", "8"]) + "<span>Beat 2 starts after quaver 3, so the rests stop there. Beat 1 ends with two quaver rests.</span></div><div><b>3/4: three rests</b>" + mini(360, 48, 12, 4, [[0, 2], [2, 2, 1], [4, 4, 1], [8, 1, 1], [9, 1], [10, 2]], [9, 10, 2], ["3", "4"]) + "<span>Beat 2 is completely silent, so it takes one crotchet rest.</span></div>";
   const start = (d) => {
     if ((d == null ? void 0 : d.q) && TS[d.q.ts]) {
