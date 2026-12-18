@@ -1,26 +1,36 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Rests and grouping trainer</title>
-<meta name="claude:search" content="Music theory practice for rests and beaming in the style of ABRSM Grade 5. Fill silent gaps with rests, beam a bar by tapping the first and last note of each group, or build your own bar. Every answer is explained. Six levels: very easy to Extreme, with exam-style bars, then Death, where every question is an exception to the rules, in simple, compound and irregular time. Red felt and white piano key look; also a rhythm quiz or rest grouping exercise.">
-<meta name="color-scheme" content="light">
+<meta name="claude:search" content="Music theory practice for rests and beaming in the style of ABRSM Grade 5. Fill silent gaps with rests, beam a bar by tapping the first and last note of each group, or build your own bar. Every answer is explained. Six levels: very easy to Extreme, with exam-style bars, then Death, where every question is an exception to the rules, in simple, compound and irregular time. Plain black-and-white look with light, dark and colour options; also a rhythm quiz or rest grouping exercise.">
+<meta name="theme-color" content="#ffffff">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#1a1516;--felt:#9c1830;--soft:#f5eaec;--line:#cbbfc1;--ok:#12653f;--bad:#b3261e;--mute:#5d5052}
+:root{color-scheme:light;--bg:#fff;--ink:#111;--felt:#111;--on:#fff;--place:#767676;--soft:#f4f4f4;--line:#d0d0d0;--ok:#12653f;--bad:#b3261e;--mute:#5c5c5c}
+:root[data-look=dark]{color-scheme:dark;--bg:#121212;--ink:#f1f1f1;--felt:#f1f1f1;--on:#111;--place:#a0a0a0;--soft:#212121;--line:#474747;--ok:#7fd6a8;--bad:#ff9c92;--mute:#b4b4b4}
+:root[data-tint=blue]{--felt:#1f4fd8;--place:#1f4fd8}:root[data-look=dark][data-tint=blue]{--felt:#9db8ff;--place:#9db8ff}
+:root[data-tint=purple]{--felt:#6b35b8;--place:#6b35b8}:root[data-look=dark][data-tint=purple]{--felt:#cdb0ff;--place:#cdb0ff}
+:root[data-tint=pink]{--felt:#b01e72;--place:#b01e72}:root[data-look=dark][data-tint=pink]{--felt:#ff9fd2;--place:#ff9fd2}
+:root[data-tint=orange]{--felt:#a34700;--place:#a34700}:root[data-look=dark][data-tint=orange]{--felt:#ffb37a;--place:#ffb37a}
+:root[data-tint=red]{--felt:#9c1830;--place:#9c1830}:root[data-look=dark][data-tint=red]{--felt:#ffa3b1;--place:#ffa3b1}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Libre Caslon Text",Georgia,serif;line-height:1.1;margin:0}
+h1,h2{font-weight:700;line-height:1.15;margin:0}
 .w{max-width:860px;margin:auto;padding-inline:16px}
 button{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 14px;cursor:pointer}
-:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+:focus-visible{outline:3px solid var(--felt);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style>
+<script>try{const s=JSON.parse(localStorage.getItem("rest-theme"))||{};if(s.look==="dark")document.documentElement.dataset.look="dark";if(s.tint)document.documentElement.dataset.tint=s.tint}catch(e){}</script>
+</head><body>
 <style>
-header{background:var(--felt);color:#fff;padding-block:18px 96px}
-body.death header{background:#1a1516}header h1{font-size:clamp(28px,7vw,40px)}
+header{padding-block:18px 14px}
+body.death header{background:var(--ink);color:var(--bg);margin-bottom:14px}header h1{font-size:clamp(24px,6vw,32px)}
+#theme{flex:1 1 100%}#theme summary{color:inherit;width:max-content;max-width:100%}
+#theme .modes{align-items:center;color:var(--ink);margin-bottom:8px}
+#tints button{display:flex;align-items:center;gap:8px}#tints i{width:18px;height:18px;border-radius:50%;background:var(--felt);border:1px solid var(--line)}
 header .w{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:baseline}
-.sheet{margin-top:-80px}
-.paper{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;box-shadow:0 6px 18px #0003}
+.paper{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px}
 .paper svg{display:block;width:100%;height:auto}
 .modes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
 .modes button{padding:4px 11px}
@@ -30,7 +40,8 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 [hidden]{display:none!important}
 #ask{margin:8px 0 0;font-weight:600}
 </style>
-<header><div class="w"><h1>Rests and grouping trainer</h1><span id="score">No answers checked yet</span></div></header>
+<header><div class="w"><h1>Rests and grouping trainer</h1><span id="score">No answers checked yet</span>
+<details id="theme"><summary>Theme and colour</summary><div class="modes" id="looks" role="group" aria-label="Theme"><button data-v="light">Light</button><button data-v="dark">Dark</button></div><div class="modes" id="tints" role="group" aria-label="Colour"></div></details></div></header>
 <main class="w sheet">
 <div class="paper">
 <div class="modes" id="tabs" role="group" aria-label="Practice"><button id="t-Rests">Rests</button><button id="t-Grouping">Grouping</button><button id="t-Freestyle">Freestyle</button></div><div class="modes"><label>Level <select id="level"></select></label><label id="rw">Type <select id="mode"></select></label></div>
@@ -39,18 +50,18 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <details id="beatbox"><summary>What is a beat?</summary><p>A beat is the steady pulse you tap your foot to. It is not the same as a quaver or a semiquaver.</p><p><b>In this bar:</b> <span id="beatnow"></span></p><p><a href="#beat">See it on the staff</a></p></details><details id="beambox"><summary>Use beam buttons instead</summary><div class="modes" id="beamrow" role="group" aria-label="Beams"></div></details>
 </div>
 <style>
-.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:#1a1516;padding:3px;border-radius:8px;margin-top:14px}
-.keys button{background:#fffdfa;color:#1a1516;border:0;border-radius:2px 2px 7px 7px;display:grid;justify-items:center;padding:2px 2px 8px;font-size:14px;line-height:1.15;min-height:92px;align-content:space-between}
-.keys button:active{background:#eadfe1}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:14px}
+.keys button{background:var(--bg);color:var(--ink);border:0;border-radius:0;box-shadow:0 0 0 1px var(--line);display:grid;justify-items:center;padding:2px 2px 8px;font-size:14px;line-height:1.15;min-height:92px;align-content:space-between}
+.keys button:active{background:var(--soft)}.keys button:focus-visible{outline-offset:-3px}
 .keys svg{width:44px;height:50px}
 @media(min-width:640px){.keys{grid-template-columns:repeat(8,minmax(0,1fr))}}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-#check,#next{background:var(--felt);color:#fff;border-color:var(--felt)}
+#check{background:var(--felt);color:var(--on);border-color:var(--felt)}
 #check,#mv button{flex:1 1 120px}
 .why{background:var(--bg);border-radius:6px;padding:10px 12px;margin-top:10px}
 #fs{align-items:center}#fs .modes{margin:0}
 .foot{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:8px 0}.tog{display:flex;align-items:center;gap:8px;min-height:44px}
-.tog input{width:20px;height:20px;accent-color:#9c1830}
+.tog input{width:20px;height:20px;accent-color:var(--felt)}
 #out{background:var(--soft);border-radius:8px;padding:14px 16px;margin-top:8px}
 #out h2{font-size:22px}
 #out p{margin:6px 0 0}
@@ -71,7 +82,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div class="acts" id="mv"><button id="left">← Move note</button><button id="right">Move note →</button></div>
 <div class="keys" id="keys" role="group" aria-label="Rests to place"></div>
 <div class="acts"><button id="check">Check</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="show">Show answer</button><button id="next">Next bar</button></div>
-<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 15</span></div>
+<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 16</span></div>
 <div id="out" aria-live="polite"></div>
 <section class="compare" id="beat"><h2>What is a beat?</h2>
 <p>A beat is the steady pulse you tap your foot to. Notes can be faster or slower than the beat, but the taps stay even. (5/8 and 7/8 are the exception: they mix short and long taps.) The time signature tells you how long each beat is.</p>
@@ -715,6 +726,7 @@ function judgeChallenge(ch, it) {
     $("level").innerHTML = LEVELS.map((n, i) => i || F ? '<option value="'.concat(i, '">').concat(n, "</option>") : "").join("");
     $("level").value = lev();
     document.body.classList.toggle("death", lev() === 6);
+    tintBar();
     $("guide").hidden = lev() >= 5;
     $("beatnow").textContent = barLine(free() ? fts : q.ts);
     if (!free()) restSet = set;
@@ -1039,7 +1051,7 @@ function judgeChallenge(ch, it) {
       (put[i] || []).forEach((d, j) => {
         num++;
         const v = res && res[i] ? res[i][j] : null;
-        items.push({ p, d, r: 1, w: d >= 16 ? d : 0, placed: 1, col: v ? v.ok ? "var(--ok)" : "var(--bad)" : "var(--felt)", num: v ? num : 0 });
+        items.push({ p, d, r: 1, w: d >= 16 ? d : 0, placed: 1, col: v ? v.ok ? "var(--ok)" : "var(--bad)" : "var(--place)", num: v ? num : 0 });
         p += d;
       });
       if (p < g[1]) boxes.push({ a: p, z: g[1], cur: i === c });
@@ -1117,6 +1129,35 @@ function judgeChallenge(ch, it) {
   };
   let gex = null, restSet = "Note position", sel = null, xs = [];
   let fts = "4/4", it = [], bm = [], fr = null, kind = "n";
+  // Theme: light or dark, plus one accent colour, remembered on this device
+  const TINTS = ["grey", "blue", "purple", "pink", "orange", "red"], root = document.documentElement;
+  const tintBar = () => {
+    const c = getComputedStyle(document.querySelector("header")).backgroundColor, clear = c === "transparent" || c === "rgba(0, 0, 0, 0)";
+    document.querySelector("meta[name=theme-color]").content = clear ? getComputedStyle(document.body).backgroundColor : c;
+  };
+  $("tints").innerHTML = TINTS.map((c) => '<button data-v="' + c + '"><i data-c="' + c + '"></i>' + cap(c) + "</button>").join("");
+  const DOTS = { grey: ["#111", "#f1f1f1"], blue: ["#1f4fd8", "#9db8ff"], purple: ["#6b35b8", "#cdb0ff"], pink: ["#b01e72", "#ff9fd2"], orange: ["#a34700", "#ffb37a"], red: ["#9c1830", "#ffa3b1"] };
+  const theme = (look1, tint) => {
+    if (look1) root.dataset.look = look1;
+    if (tint) root.dataset.tint = tint;
+    const l = root.dataset.look === "dark" ? "dark" : "light", c = DOTS[root.dataset.tint] ? root.dataset.tint : "grey";
+    document.querySelectorAll("#looks button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === l));
+    document.querySelectorAll("#tints button").forEach((b) => {
+      b.setAttribute("aria-pressed", b.dataset.v === c);
+      b.firstChild.style.background = DOTS[b.dataset.v][l === "dark" ? 1 : 0];
+    });
+    if (look1 || tint) try {
+      localStorage.setItem("rest-theme", JSON.stringify({ look: l, tint: c }));
+    } catch (e) {
+    }
+    tintBar();
+  };
+  $("looks").onclick = (e) => e.target.dataset.v && theme(e.target.dataset.v);
+  $("tints").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (b) theme(null, b.dataset.v);
+  };
+  theme();
   const free = () => set === "Freestyle" || set === "Grouping";
   const beamPairs = () => it.map((x, i) => i).filter((i) => beamable(it[i]) && beamable(it[i + 1]));
   const fend = () => sum(it.map((x) => x.d));
@@ -1287,9 +1328,9 @@ function judgeChallenge(ch, it) {
     ["Two silent quavers in a 3-quaver beat", "One crotchet rest. They come at the start, so the beat is still easy to see.", small(6, 6, [[0, 4, 1], [4, 2]]), "Two quaver rests. They come at the end, so each quaver must show.", small(6, 6, [[0, 2], [2, 2, 1], [4, 2, 1]])],
     ["Two silent semiquavers in a crotchet beat", "One quaver rest. Both are inside the same quaver.", small(4, 4, [[0, 1], [1, 1], [2, 2, 1]], [0, 1, 1]), "Two semiquaver rests. They sit on both sides of the dashed line.", small(4, 4, [[0, 1], [1, 1, 1], [2, 1, 1], [3, 1]])],
     ["Silence in a crotchet beat", "One crotchet rest. The whole beat is silent.", small(4, 4, [[0, 4, 1]]), "Semiquaver rest, then quaver rest. Finish the first quaver before starting the next.", small(4, 4, [[0, 1], [1, 1, 1], [2, 2, 1]])],
-    ["Beams in 6/8", "One beam. All three quavers are in the same beat.", small(6, 6, [[0, 2], [2, 2], [4, 2]], [0, 4]), "No beam. A new beat starts at the red line.", small(4, 2, [[0, 2], [2, 2]])],
+    ["Beams in 6/8", "One beam. All three quavers are in the same beat.", small(6, 6, [[0, 2], [2, 2], [4, 2]], [0, 4]), "No beam. A new beat starts at the thick line.", small(4, 2, [[0, 2], [2, 2]])],
     ["Two beats in 4/4: 2 together or 1 + 1?", "One beam is allowed. All four are plain quavers, so beat 2 is easy to find.", small(8, 4, [[0, 2], [2, 2], [4, 2], [6, 2]], [0, 6]), "A new beam on beat 2. Semiquavers make the beat harder to find.", small(8, 4, [[0, 2], [2, 2], [4, 1], [5, 1], [6, 1], [7, 1]], [[0, 2], [4, 7]])],
-    ["Quavers mixed with semiquavers", "One beam. Different notes can mix inside the same beat.", small(4, 4, [[0, 2], [2, 1], [3, 1]], [0, 3]), "Two beams. The mix stops at the red line, where beat 2 starts.", small(8, 4, [[0, 2], [2, 1], [3, 1], [4, 1], [5, 1], [6, 2]], [[0, 3], [4, 6]])]
+    ["Quavers mixed with semiquavers", "One beam. Different notes can mix inside the same beat.", small(4, 4, [[0, 2], [2, 1], [3, 1]], [0, 3]), "Two beams. The mix stops at the thick line, where beat 2 starts.", small(8, 4, [[0, 2], [2, 1], [3, 1], [4, 1], [5, 1], [6, 2]], [[0, 3], [4, 6]])]
   ].map((x) => "<h3>" + x[0] + '</h3><div class="pair">' + side(1, x[1], x[2]) + side(0, x[3], x[4]) + "</div>").join("");
   const six = [0, 2, 4, 6, 8, 10].map((p) => [p, 2]);
   $("beatbars").innerHTML = "<div><b>3/4: tap 3 times</b>" + mini(360, 48, 12, 4, six, [[0, 2], [4, 6], [8, 10]], ["3", "4"]) + "<span>Count 1 and 2 and 3 and. Each tap has 2 quavers.</span></div><div><b>6/8: tap 2 times</b>" + mini(360, 48, 12, 6, six, [[0, 4], [6, 10]], ["6", "8"]) + "<span>Count 1 and a 2 and a. Each tap has 3 quavers.</span></div>";
