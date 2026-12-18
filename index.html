@@ -58,6 +58,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 .step{display:block;margin-top:6px}.step i{font-style:normal;font-weight:700;display:block}#out h3{font-size:19px;margin:22px 0 0;line-height:1.2}
 .ok b{color:var(--ok)}.bad b{color:var(--bad)}
 .compare{margin-block:36px 0;scroll-margin-top:12px}.compare h2{font-size:26px;margin-bottom:8px}.compare h3{font-size:19px;margin:26px 0 8px;line-height:1.25}.compare p{margin:0 0 8px}
+.compare table{border-collapse:collapse;width:100%;max-width:560px;margin-bottom:10px;font-size:16px}.compare th,.compare td{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}.compare td:last-child{font-weight:700;white-space:nowrap}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.pair svg{display:block;width:100%;height:auto;max-width:340px}.pair b{display:block}.pair span{display:block;font-size:16px;line-height:1.4}.pair .k{color:var(--ok)}.pair .s{color:var(--felt)}
 #bars svg{max-width:400px}@media(max-width:599px){#bars{grid-template-columns:minmax(0,1fr)}}
 #out ul{margin:4px 0;padding-left:20px}#out a{color:var(--felt);font-weight:600;display:inline-block;padding-block:10px}
@@ -75,6 +76,14 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <section class="compare" id="compare"><h2>Keep together or separate?</h2>
 <p>Beams follow the beat. Rests follow the beat and the quavers inside it. Dashed lines show the quavers inside each beat.</p>
 <div id="pairs"></div>
+<h3>Beaming a whole 4/4 bar</h3>
+<p>Check each half by itself. All plain quavers can be 2 beats together. Anything mixed is 1 + 1.</p>
+<table><thead><tr><th>Beats 1–2</th><th>Beats 3–4</th><th>Beams</th></tr></thead><tbody>
+<tr><td>plain quavers</td><td>plain quavers</td><td>2 + 2</td></tr>
+<tr><td>plain quavers</td><td>mixed</td><td>2 + 1 + 1</td></tr>
+<tr><td>mixed</td><td>plain quavers</td><td>1 + 1 + 2</td></tr>
+<tr><td>mixed</td><td>mixed</td><td>1 + 1 + 1 + 1</td></tr></tbody></table>
+<p>Never 1 + 2 + 1, because that joins beats 2 and 3 across the middle of the bar. One beam per beat is always safe.</p>
 <h3>Same notes, same silence, different answer</h3>
 <p>Both bars have 3½ quavers of silence. Only the beats have moved, so the rests change.</p>
 <div class="pair" id="bars"></div></section>
@@ -249,7 +258,7 @@ function judgeBeams(ts, it, bm) {
     let R;
     if (!cross.length) R = { ok: 1, why: "They all belong to ".concat(w, " ").concat(at(ts, s).i + 1, " and no rest comes between them, so one beam shows that ").concat(w, ".") };
     else if (!/\/4$/.test(ts)) R = { ok: 0, why: "This beam joins ".concat(span(ts, s, e - s), ". In this time signature, start a new beam on each ").concat(w, ".") };
-    else if (it.slice(a, z + 1).some((x) => x.d !== 2)) R = { ok: 0, why: "This beam joins ".concat(span(ts, s, e - s), " but is not all quavers. Groups with semiquavers or dotted quavers are beamed one beat at a time.") };
+    else if (it.slice(a, z + 1).some((x) => x.d !== 2)) R = { ok: 0, why: "This beam joins ".concat(span(ts, s, e - s), " but contains semiquavers or dotted quavers. Use 1 + 1: a new beam on each beat. Only plain quavers can share a beam across beats.") };
     else if (ts === "4/4" && s < 8 && e > 8) R = { ok: 0, why: "This beam crosses the middle of the bar. In 4/4, never beam from beat 2 into beat 3." };
     else if (!cross.some((k) => P[k] - 4 >= s || P[k] + 4 <= e)) R = { ok: 0, why: "This beam joins the end of one beat to the start of the next without showing a full beat." };
     else R = { ok: 1, why: ts === "4/4" ? "Quavers may share a beam within beats 1–2 or within beats 3–4." : "In ".concat(ts, ", a run of plain quavers may share a beam across beats.") };
@@ -324,6 +333,19 @@ function subWhy(ts, p, d, rest) {
 function steps3(ts, p, d, name, why) {
   return '<span class="step"><i>Whole bar</i> ' + barLine(ts) + '</span><span class="step"><i>Inside it</i> ' + beatsIn(ts, p, d) + '</span><span class="step"><i>Inside the ' + word(ts) + "</i> " + (at(ts, p).o + d > at(ts, p).g ? "" : subLine(ts, p) + " ") + subWhy(ts, p, d, name === "This rest") + '</span><span class="step"><i>' + name + "</i> " + cap(reach(ts, p, d)) + ". " + why + "</span>";
 }
+// Simple time: may two beats share a beam or a rest (2), or must each beat stand alone (1 + 1)?
+function shareLines(ts, items) {
+  if (!/\/4$/.test(ts)) return ["Always one beam per " + word(ts) + " in this time signature, even when the notes are all quavers."];
+  const n = TS[ts].length, parts = ts === "4/4" ? [[0, 2], [2, 4]] : [[0, n]];
+  return parts.map(([a, z]) => {
+    const inside = items.filter((x) => x.p < z * 4 && x.p + x.d > a * 4), name = "Beats " + (a + 1) + "–" + z, ones = Array(z - a).fill(1).join(" + "), short = inside.filter(beamable);
+    if (inside.every((x) => x.r)) return name + ": " + (ts === "4/4" ? "both silent, so they share one minim rest." : "all silent.");
+    if (short.length < 2) return name + ": " + (short.length ? "only one short note" : "no short notes") + ", so there is nothing to beam across the beats.";
+    if (short.some((x) => x.d !== 2)) return name + ": " + (short.some((x) => x.d === 2) ? "quavers are mixed with shorter or dotted notes" : "there are notes that are not plain quavers") + ", so use " + ones + ". Start a new beam on each beat.";
+    if (inside.length === short.length && short.length === (z - a) * 2) return name + ": all plain quavers, so one beam for all of them is allowed. " + ones + " is also right.";
+    return name + ": the short notes are plain quavers, but rests or longer notes break them up. One beam per beat is the safe choice.";
+  });
+}
 // List what each beat holds and how its notes should be beamed. items: {p, d, r, n}, n = the number shown above it
 function barPlan(ts, items, beams) {
   let s = 0;
@@ -350,7 +372,7 @@ function barPlan(ts, items, beams) {
       k = j;
     }
     return "<li><b>" + cap(word(ts)) + " " + (i + 1) + "</b> (" + (word(ts) === "group" || g === 6 ? g / 2 + " quavers" : "1 crotchet, or 2 quavers") + ")<ul>" + list.join("") + "</ul>" + say.join(" ") + "</li>";
-  }).join("") + '</ol><p><a href="#compare">Compare: keep together or separate?</a></p>';
+  }).join("") + '</ol>' + (beams ? "<h3>Can beats share a beam?</h3><ul>" + shareLines(ts, items).map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") + '<p><a href="#compare">Compare: keep together or separate?</a></p>';
 }
 const FILL = [0, [2, 2, 2, 4], [2, 2, 2, 4, 6], [1, 1, 2, 2, 2, 4, 6], [1, 1, 2, 2, 2, 3, 4, 6], [1, 1, 1, 2, 2, 2, 3, 4, 6]];
 function fillBeat(g, l) {
@@ -728,6 +750,7 @@ function judgeChallenge(ch, it) {
   // Small diagrams: len and beat in semiquavers, items [position, length, isRest], beams [first, last, double]
   function mini(W, x0, len, beat, items, beams, sig) {
     const u = (W - x0 - 7) / len, X = (p) => x0 + p * u;
+    const runs = !beams ? [] : Array.isArray(beams[0]) ? beams : [beams];
     let h = "";
     for (let i = 0; i < len; i += 2) {
       const nb = i % beat === 0;
@@ -738,13 +761,20 @@ function judgeChallenge(ch, it) {
     for (let i = 0; i < 5; i++) h += '<path d="M6 ' + (60 + i * 10) + "H" + (W - 7) + '" stroke="var(--mute)"/>';
     if (sig) h += '<g font-family="Libre Caslon Text,Georgia,serif" font-weight="700" font-size="25" text-anchor="middle" fill="var(--ink)"><text x="24" y="79">' + sig[0] + '</text><text x="24" y="99">' + sig[1] + "</text></g>";
     items.forEach((x) => {
-      const on = beams && !x[2] && x[0] >= beams[0] && x[0] <= beams[1];
+      const on = runs.some((k) => !x[2] && x[0] >= k[0] && x[0] <= k[1]);
       h += '<g transform="translate(' + (X(x[0]) + Math.min(12, u * 0.7 + 3)) + ' 80)" fill="currentColor" style="color:' + (x[2] ? "var(--ok)" : "var(--ink)") + '">' + (x[2] ? R[x[1]] : note2(x[1], on)) + "</g>";
     });
-    if (beams) {
-      const sx = (p) => X(p) + Math.min(12, u * 0.7 + 3) + 5.3, a = sx(beams[0]), z = sx(beams[1]);
-      h += '<path d="M' + (a - 0.7) + " 51H" + (z + 0.7) + (beams[2] ? "M" + (a - 0.7) + " 58H" + (beams[2] === 1 ? z + 0.7 : a + 8) : "") + '" stroke="var(--ink)" stroke-width="4"/>';
-    }
+    const sx = (p) => X(p) + Math.min(12, u * 0.7 + 3) + 5.3, line = (a, z, y) => '<path d="M' + (a - 0.7) + " " + y + "H" + (z + 0.7) + '" stroke="var(--ink)" stroke-width="4"/>';
+    runs.forEach((k) => {
+      const on = items.filter((x) => !x[2] && x[0] >= k[0] && x[0] <= k[1]);
+      h += line(sx(k[0]), sx(k[1]), 51);
+      on.forEach((x, i) => {
+        if (x[1] !== 1) return;
+        const c = on[i + 1], b = on[i - 1];
+        if (c && c[1] === 1) h += line(sx(x[0]), sx(c[0]), 58);
+        else if (!(b && b[1] === 1)) h += c ? line(sx(x[0]), sx(x[0]) + 8, 58) : line(sx(x[0]) - 8, sx(x[0]), 58);
+      });
+    });
     return '<svg viewBox="0 ' + (sig ? 12 : 30) + " " + W + " " + (sig ? 104 : 86) + '" aria-hidden="true">' + h + "</svg>";
   }
   // Outlines of the clefs and accidentals, from Noto Music (SIL Open Font License)
@@ -1066,7 +1096,9 @@ function judgeChallenge(ch, it) {
     ["Two silent quavers in a 3-quaver beat", "One crotchet rest. They come at the start, so the beat is still easy to see.", small(6, 6, [[0, 4, 1], [4, 2]]), "Two quaver rests. They come at the end, so each quaver must show.", small(6, 6, [[0, 2], [2, 2, 1], [4, 2, 1]])],
     ["Two silent semiquavers in a crotchet beat", "One quaver rest. Both are inside the same quaver.", small(4, 4, [[0, 1], [1, 1], [2, 2, 1]], [0, 1, 1]), "Two semiquaver rests. They sit on both sides of the dashed line.", small(4, 4, [[0, 1], [1, 1, 1], [2, 1, 1], [3, 1]])],
     ["Silence in a crotchet beat", "One crotchet rest. The whole beat is silent.", small(4, 4, [[0, 4, 1]]), "Semiquaver rest, then quaver rest. Finish the first quaver before starting the next.", small(4, 4, [[0, 1], [1, 1, 1], [2, 2, 1]])],
-    ["Beams in 6/8", "One beam. All three quavers are in the same beat.", small(6, 6, [[0, 2], [2, 2], [4, 2]], [0, 4]), "No beam. A new beat starts at the red line.", small(4, 2, [[0, 2], [2, 2]])]
+    ["Beams in 6/8", "One beam. All three quavers are in the same beat.", small(6, 6, [[0, 2], [2, 2], [4, 2]], [0, 4]), "No beam. A new beat starts at the red line.", small(4, 2, [[0, 2], [2, 2]])],
+    ["Two beats in 4/4: 2 together or 1 + 1?", "One beam is allowed. All four are plain quavers, so beat 2 is easy to find.", small(8, 4, [[0, 2], [2, 2], [4, 2], [6, 2]], [0, 6]), "A new beam on beat 2. Semiquavers make the beat harder to find.", small(8, 4, [[0, 2], [2, 2], [4, 1], [5, 1], [6, 1], [7, 1]], [[0, 2], [4, 7]])],
+    ["Quavers mixed with semiquavers", "One beam. Different notes can mix inside the same beat.", small(4, 4, [[0, 2], [2, 1], [3, 1]], [0, 3]), "Two beams. The mix stops at the red line, where beat 2 starts.", small(8, 4, [[0, 2], [2, 1], [3, 1], [4, 1], [5, 1], [6, 2]], [[0, 3], [4, 6]])]
   ].map((x) => "<h3>" + x[0] + '</h3><div class="pair">' + side(1, x[1], x[2]) + side(0, x[3], x[4]) + "</div>").join("");
   $("bars").innerHTML = "<div><b>6/8: four rests</b>" + mini(360, 48, 12, 6, [[0, 2], [2, 2, 1], [4, 2, 1], [6, 2, 1], [8, 1, 1], [9, 1], [10, 2]], [9, 10, 2], ["6", "8"]) + "<span>Beat 2 starts after quaver 3, so the rests stop there. Beat 1 ends with two quaver rests.</span></div><div><b>3/4: three rests</b>" + mini(360, 48, 12, 4, [[0, 2], [2, 2, 1], [4, 4, 1], [8, 1, 1], [9, 1], [10, 2]], [9, 10, 2], ["3", "4"]) + "<span>Beat 2 is completely silent, so it takes one crotchet rest.</span></div>";
   const start = (d) => {
