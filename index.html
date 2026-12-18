@@ -36,7 +36,7 @@ header .w{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between
 .modes button{padding:4px 11px}
 .modes [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;max-width:100%}
-.roll{overflow-x:auto}@media(min-width:800px){#bar{width:calc(var(--w,1)*100%)!important;margin:auto}}#tabs button{flex:1 1 90px}#ruleset button{flex:1 1 130px}#ruleline{margin:2px 0 12px;font-size:15px;color:var(--mute)}#bar{touch-action:manipulation;-webkit-tap-highlight-color:transparent}summary{min-height:44px;line-height:44px;font-size:15px;color:var(--mute);cursor:pointer}#beamrow button{min-width:52px}
+.roll{overflow-x:auto}@media(min-width:800px){#bar{width:calc(var(--w,1)*100%)!important;margin:auto}}#tabs button{flex:1 1 90px}#ruleset button{flex:1 1 130px}#ruleline{margin:2px 0 12px;font-size:15px;color:var(--mute)}#bar{touch-action:manipulation;-webkit-tap-highlight-color:transparent}summary{min-height:44px;line-height:44px;font-size:15px;color:var(--mute);cursor:pointer}#beamrow button{min-width:52px}#edit{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}#edit p{margin:0 0 8px;font-size:15px}#edit button{flex:1 1 70px;padding-inline:8px}
 [hidden]{display:none!important}
 #ask{margin:8px 0 0;font-weight:600}
 </style>
@@ -48,7 +48,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div class="modes" id="tabs" role="group" aria-label="Practice"><button id="t-Rests">Rests</button><button id="t-Grouping">Grouping</button><button id="t-Freestyle">Freestyle</button></div><div class="modes"><label>Level <select id="level"></select></label><label id="rw">Type <select id="mode"></select></label></div>
 <p id="ask"></p>
 <div class="roll"><svg id="bar" viewBox="0 0 360 150" role="img" aria-label="Bar of music"></svg></div>
-<details id="beatbox"><summary>What is a beat?</summary><p>A beat is the steady pulse you tap your foot to. It is not the same as a quaver or a semiquaver.</p><p><b>In this bar:</b> <span id="beatnow"></span></p><p><a href="#beat">See it on the staff</a></p></details><details id="beambox"><summary>Use beam buttons instead</summary><div class="modes" id="beamrow" role="group" aria-label="Beams"></div></details>
+<div id="edit" hidden><p id="editline" aria-live="polite"></p><div class="modes" role="group" aria-label="Edit the chosen symbol"><button id="eleft">← Move</button><button id="eright">Move →</button><button id="edel">Delete</button><button id="edone">Done</button></div></div><details id="beatbox"><summary>What is a beat?</summary><p>A beat is the steady pulse you tap your foot to. It is not the same as a quaver or a semiquaver.</p><p><b>In this bar:</b> <span id="beatnow"></span></p><p><a href="#beat">See it on the staff</a></p></details><details id="beambox"><summary>Use beam buttons instead</summary><div class="modes" id="beamrow" role="group" aria-label="Beams"></div></details>
 </div>
 <style>
 .keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:14px}
@@ -83,7 +83,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div class="acts" id="mv"><button id="left">← Move note</button><button id="right">Move note →</button></div>
 <div class="keys" id="keys" role="group" aria-label="Rests to place"></div>
 <div class="acts"><button id="check">Check</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="show">Show answer</button><button id="next">Next bar</button></div>
-<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 18</span></div>
+<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 19</span></div>
 <div id="out" aria-live="polite"></div>
 <section class="compare" id="beat"><h2>What is a beat?</h2>
 <p>A beat is the steady pulse you tap your foot to. Notes can be faster or slower than the beat, but the taps stay even. (5/8 and 7/8 are the exception: they mix short and long taps.) The time signature tells you how long each beat is.</p>
@@ -773,6 +773,8 @@ function judgeChallenge(ch, it) {
     ["Rests", "Grouping", "Freestyle"].forEach((t) => $("t-" + t).setAttribute("aria-pressed", t === (free() ? set : "Rests")));
     $("mv").hidden = set !== "Note position" || lev() >= 5;
     $("fs").hidden = !F;
+    $("edit").hidden = !F || sel === null || !it[sel];
+    if (!$("edit").hidden) $("editline").textContent = symName(sel) + " is chosen. Move or delete it, or tap a key below to change it." + (beamable(it[sel]) ? " To beam it, tap another short note." : "");
     $("fts").value = fts;
     $("keys").hidden = G;
     $("undo").hidden = G;
@@ -834,7 +836,7 @@ function judgeChallenge(ch, it) {
     if (lev() >= 5 || /^[57]\/4/.test(fts)) h = engraveFree(col, runs);
     $("bar").innerHTML = h;
     $("ask").textContent = set === "Grouping" ? "".concat(fts.replace(/\+/g, " + "), ": beam these notes correctly") + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : "".concat(fts.replace(/\+/g, " + "), ": ").concat(ch ? "".concat(ch.exact ? "use exactly" : "use at least", " ").concat(listOf(Object.keys(ch.need).map((k) => say1(k, ch.need[k])))) : "build your own bar") + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "");
-    let o = msg || (set === "Grouping" ? "<p>Tap the first note of a group, then the last one. Everything between them is beamed together. Tap the same note twice to separate it.</p>" : "<p>Add notes and rests until the bar is full. To beam short notes, tap the first one, then the last one.</p>");
+    let o = msg || (set === "Grouping" ? "<p>Tap the first note of a group, then the last one. Everything between them is beamed together. Tap the same note twice to separate it.</p>" : "<p>Add notes and rests until the bar is full. Tap a symbol to move, delete or change it. To beam short notes, tap the first one, then the last one.</p>");
     if (fr) {
       const wrong = fr.filter((r) => !r.ok), ok = !wrong.length, li = (r) => {
         if (r.ch) return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>Challenge: ').concat(r.ok ? "complete" : "not complete", "</b><br>").concat(r.why, "</li>");
@@ -861,24 +863,36 @@ function judgeChallenge(ch, it) {
     }
     const nm = (k) => "number ".concat(k + 1, " is a ").concat(NAME[it[k].w ? 16 : it[k].d].toLowerCase(), " ").concat(it[k].r ? "rest" : "note");
     fr = null;
+    if (set === "Freestyle" && (!beamable(it[i]) || sel !== null && !beamable(it[sel]))) {
+      sel = sel === i ? null : i;
+      msg = "";
+      return draw2();
+    }
     if (!beamable(it[i])) return say("Only quavers, dotted quavers and semiquavers can be beamed, and ".concat(nm(i), "."));
     if (sel === null) {
       sel = i;
+      if (set === "Freestyle") {
+        msg = "";
+        return draw2();
+      }
       return say("Note ".concat(i + 1, " chosen. Now tap the last note of the group, or tap note ").concat(i + 1, " again to separate it."));
     }
     const a = Math.min(sel, i), z = Math.max(sel, i);
     sel = null;
     if (a === z) {
+      save();
       if (a) bm[a - 1] = false;
       bm[a] = false;
       return say("Note ".concat(a + 1, " is separate."));
     }
     for (let k = a; k <= z; k++) if (!beamable(it[k])) return say("Notes ".concat(a + 1, "–").concat(z + 1, " can’t share this beam, because ").concat(nm(k), "."));
+    save();
     if (a) bm[a - 1] = false;
     for (let k = a; k < z; k++) bm[k] = true;
     bm[z] = false;
     say("Notes ".concat(a + 1, "–").concat(z + 1, " are grouped. Press Check when you’re ready."));
   }, addF2 = function(d) {
+    if (sel !== null && it[sel]) return editReplace(d);
     const L = sum(TS[fts]), left = L - fend();
     fr = null;
     sel = null;
@@ -886,11 +900,13 @@ function judgeChallenge(ch, it) {
     if (!left) return say("The bar is already full. Press Check, or Undo to change the last symbol.");
     if (kind === "r" && d === 16) {
       if (it.length) return say("A semibreve rest stands for a completely silent bar here. Press Clear first to use it.");
+      save();
       it = [{ d: L, r: 1, w: 1 }];
       return draw2();
     }
     if (d > left) return say("A ".concat(NAME[d].toLowerCase(), " ").concat(kind === "r" ? "rest" : "note", " is too long for the space left in this bar."));
-    it.push(kind === "r" ? { d, r: 1 } : { d });
+    save();
+    it.push(kind === "r" ? { d, r: 1 } : { d, s: newPitch() });
     bm[it.length - 1] = false;
     draw2();
   }, checkF2 = function() {
@@ -909,6 +925,7 @@ function judgeChallenge(ch, it) {
     draw2();
   }, showF2 = function() {
     sel = null;
+    if (set === "Freestyle") save();
     if (ch) {
       it = ch.it.map((x) => ({ ...x }));
       bm = autoBeam(fts, it);
@@ -941,6 +958,7 @@ function judgeChallenge(ch, it) {
       gex = g.ex;
     } else it = [];
     bm = [];
+    hist = [];
     fr = null;
     msg = "";
     counted = false;
@@ -1036,7 +1054,7 @@ function judgeChallenge(ch, it) {
     h += '<g font-family="Libre Caslon Text,Georgia,serif" font-weight="700" font-size="25" text-anchor="middle" fill="' + ink + '"><text x="' + tx + '" y="79">' + t[0] + '</text><text x="' + tx + '" y="99">' + t[1] + "</text></g>";
     const pos = items.map((x) => x.w ? (X(0) + X(L)) / 2 : X(x.p) + 9);
     let n = 0;
-    const Y = items.map((x) => x.r ? 80 : 100 - 5 * look.s[n++ % look.s.length]);
+    const Y = items.map((x) => x.r ? 80 : 100 - 5 * (x.s === void 0 ? look.s[n++ % look.s.length] : x.s));
     if (chosen !== null && items[chosen]) h += '<rect x="' + (pos[chosen] - 11) + '" y="22" width="23" height="116" rx="5" fill="none" stroke="var(--felt)" stroke-width="2.5"/>';
     boxes.forEach((b) => {
       if (b.cur) h += '<rect x="' + (X(b.a) + 1) + '" y="54" width="' + (X(b.z) - X(b.a) - 2) + '" height="52" rx="4" fill="none" stroke="var(--felt)" stroke-width="1.5" stroke-dasharray="4 4"/>';
@@ -1100,7 +1118,7 @@ function judgeChallenge(ch, it) {
   }
   function engraveFree(col, runs) {
     const P = starts(it), end = fend(), L = sum(TS[fts]);
-    const items = it.map((x, i) => ({ p: P[i], d: x.d, r: x.r, w: x.w, col: col(i), num: i + 1, join: runs.some((k) => i >= k[0] && i < k[1]) }));
+    const items = it.map((x, i) => ({ p: P[i], d: x.d, r: x.r, w: x.w, s: x.s, col: col(i), num: i + 1, join: runs.some((k) => i >= k[0] && i < k[1]) }));
     return engrave(fts, items, end < L ? [{ a: end, z: L, cur: true }] : [], [], !!fr || lev() < 5 && $("beats").checked, sel);
   }
   var note = note2, draw = draw2, chrome = chrome2, drawF = drawF2, tapNote = tapNote2, addF = addF2, checkF = checkF2, showF = showF2, freshF = freshF2, split = split2, move = move2, fresh = fresh2;
@@ -1167,6 +1185,59 @@ function judgeChallenge(ch, it) {
     }
     return x;
   };
+  // Freestyle editing: tap a symbol to choose it, then move, delete or replace it. Undo steps back through every change.
+  let hist = [];
+  const save = () => {
+    hist.push(JSON.stringify([it, bm]));
+    if (hist.length > 100) hist.shift();
+  };
+  const symName = (k) => cap((it[k].w ? "semibreve" : NAME[it[k].d].toLowerCase()) + (it[k].r ? " rest " : " note ") + (k + 1));
+  const editMove = (n) => {
+    const a = sel, b = sel + n;
+    if (a === null || !it[a]) return;
+    if (!it[b]) return say("This is already the " + (n < 0 ? "first" : "last") + " symbol in the bar.");
+    save();
+    [it[a], it[b]] = [it[b], it[a]];
+    const i = Math.min(a, b);
+    if (i) bm[i - 1] = false;
+    bm[i] = bm[i + 1] = false;
+    sel = b;
+    fr = null;
+    msg = "";
+    draw2();
+  };
+  const editDelete = () => {
+    if (sel === null || !it[sel]) return;
+    save();
+    const i = sel, name = symName(i), both = i > 0 && bm[i - 1] && bm[i];
+    it.splice(i, 1);
+    bm.splice(i, 1);
+    if (i) bm[i - 1] = both;
+    sel = null;
+    fr = null;
+    say(name + " was deleted. The symbols after it have moved up to fill the space.");
+  };
+  const editReplace = (d) => {
+    const i = sel, rest = kind === "r", L = sum(TS[fts]), room = L - fend() + it[i].d;
+    if (rest && d === 16) {
+      if (it.length > 1) return say("A semibreve rest stands for a completely silent bar here. Press Clear first to use it.");
+      save();
+      it = [{ d: L, r: 1, w: 1 }];
+    } else {
+      if (d > room) return say("A " + NAME[d].toLowerCase() + (rest ? " rest" : " note") + " is too long to fit there. Delete something first.");
+      save();
+      it[i] = rest ? { d, r: 1 } : { d, s: it[i].s === void 0 ? newPitch() : it[i].s };
+      if (!beamable(it[i])) {
+        if (i) bm[i - 1] = false;
+        bm[i] = false;
+      }
+    }
+    sel = null;
+    fr = null;
+    msg = "";
+    draw2();
+  };
+  const newPitch = () => look.s[it.filter((x) => !x.r).length % look.s.length];
   let gex = null, restSet = "Note position", sel = null, xs = [];
   let fts = "4/4", it = [], bm = [], fr = null, kind = "n";
   // Theme: light or dark, plus one accent colour, remembered on this device
@@ -1262,9 +1333,12 @@ function judgeChallenge(ch, it) {
     var _a2;
     if (free()) {
       sel = null;
-      it.pop();
-      bm.length = it.length;
-      if (it.length) bm[it.length - 1] = false;
+      if (hist.length) [it, bm] = JSON.parse(hist.pop());
+      else {
+        it.pop();
+        bm.length = it.length;
+        if (it.length) bm[it.length - 1] = false;
+      }
       fr = null;
       msg = "";
       return draw2();
@@ -1280,7 +1354,10 @@ function judgeChallenge(ch, it) {
   $("clear").onclick = () => {
     if (free()) {
       sel = null;
-      if (set === "Freestyle") it = [];
+      if (set === "Freestyle") {
+        save();
+        it = [];
+      }
       bm = [];
       fr = null;
       msg = "";
@@ -1364,6 +1441,24 @@ function judgeChallenge(ch, it) {
     const b = $("bar").getBoundingClientRect(), W = +$("bar").getAttribute("viewBox").split(" ")[2];
     tapNote2((e.clientX - b.left) / b.width * W);
   };
+  $("eleft").onclick = () => editMove(-1);
+  $("eright").onclick = () => editMove(1);
+  $("edel").onclick = editDelete;
+  $("edone").onclick = () => {
+    sel = null;
+    msg = "";
+    draw2();
+  };
+  // On a computer, the arrow, Delete and Escape keys do the same
+  addEventListener("keydown", (e) => {
+    if (set !== "Freestyle" || sel === null || /INPUT|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "ArrowLeft") editMove(-1);
+    else if (e.key === "ArrowRight") editMove(1);
+    else if (e.key === "Delete" || e.key === "Backspace") editDelete();
+    else if (e.key === "Escape") $("edone").click();
+    else return;
+    e.preventDefault();
+  });
   $("fts").onchange = (e) => {
     fts = e.target.value;
     freshF2(true);
@@ -1388,6 +1483,7 @@ function judgeChallenge(ch, it) {
   $("beamrow").onclick = (e) => {
     const i = e.target.dataset.b;
     if (i === void 0) return;
+    save();
     bm[i] = !bm[i];
     sel = null;
     fr = null;
