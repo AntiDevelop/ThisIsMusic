@@ -62,7 +62,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.pair svg{display:block;width:100%;height:auto;max-width:340px}.pair b{display:block}.pair span{display:block;font-size:16px;line-height:1.4}.pair .k{color:var(--ok)}.pair .s{color:var(--felt)}
 #bars svg,#beatbars svg{max-width:400px}#beatbox p{margin:0 0 8px}#beatbox a{color:var(--felt);font-weight:600}@media(max-width:599px){#bars,#beatbars{grid-template-columns:minmax(0,1fr)}}
 #out ul{margin:4px 0;padding-left:20px}#out a{color:var(--felt);font-weight:600;display:inline-block;padding-block:10px}
-.rules{margin-block:36px 48px}
+.rules{margin-block:36px 20px}.ver{color:var(--mute);font-size:15px;margin:0 0 40px}
 .rules h2{font-size:26px;margin-bottom:10px}
 .rules dl{display:grid;gap:12px 28px;margin:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 .rules dt{font-weight:700}.rules dd{margin:0}
@@ -71,7 +71,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div class="acts" id="mv"><button id="left">← Move note</button><button id="right">Move note →</button></div>
 <div class="keys" id="keys" role="group" aria-label="Rests to place"></div>
 <div class="acts"><button id="check">Check</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="show">Show answer</button><button id="next">Next bar</button></div>
-<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button></div>
+<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 15</span></div>
 <div id="out" aria-live="polite"></div>
 <section class="compare" id="beat"><h2>What is a beat?</h2>
 <p>A beat is the steady pulse you tap your foot to. Notes can be faster or slower than the beat, but the taps stay even. (5/8 and 7/8 are the exception: they mix short and long taps.) The time signature tells you how long each beat is.</p>
@@ -576,7 +576,7 @@ function deathChallenge(ts) {
     if (g.ts === ts) return { ts, it: g.it, need: tally(g.it), exact: true, ex: g.ex };
   }
 }
-// Make many random questions and keep the one whose kind, then rhythm, was used longest ago
+// Make many random questions. Skip kinds used in the last few, then keep the rhythm used longest ago
 function freshest(past, make1, keyOf1, kindOf) {
   const age = (k) => {
     for (let i = past.length - 1; i >= 0; i--) if (past[i][0] === k || past[i][1] === k) return past.length - i;
@@ -584,14 +584,14 @@ function freshest(past, make1, keyOf1, kindOf) {
   };
   let best = null, top = -1;
   for (let n = 0; n < 40; n++) {
-    const x = make1(), key = keyOf1(x), kind = kindOf(x), score = (kind ? Math.min(age(kind), 5) : 5) * 1e4 + Math.min(age(key), 30) + Math.random();
+    const x = make1(), key = keyOf1(x), kind = kindOf(x), k = kind ? Math.min(age(kind), 5) : 5, score = Math.min(k, 4) * 1e4 + Math.min(age(key), 100) * 10 + k + Math.random();
     if (score > top) {
       top = score;
       best = [x, key, kind];
     }
   }
   past.push([best[1], best[2]]);
-  if (past.length > 60) past.shift();
+  if (past.length > 120) past.shift();
   return best[0];
 }
 const exBox = (e) => e ? '<div class="why"><b>The exception: ' + e.n + "</b><br>" + e.w + "</div>" : "";
