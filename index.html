@@ -34,7 +34,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <header><div class="w"><h1>Rests and grouping trainer</h1><span id="score">No answers checked yet</span></div></header>
 <main class="w sheet">
 <div class="paper">
-<div class="modes" id="tabs" role="group" aria-label="Practice"><button id="t-Rests">Rests</button><button id="t-Grouping">Grouping</button><button id="t-Freestyle">Freestyle</button></div><div class="modes" id="rw"><label>Type <select id="mode"></select></label></div>
+<div class="modes" id="tabs" role="group" aria-label="Practice"><button id="t-Rests">Rests</button><button id="t-Grouping">Grouping</button><button id="t-Freestyle">Freestyle</button></div><div class="modes"><label>Level <select id="level"></select></label><label id="rw">Type <select id="mode"></select></label></div>
 <p id="ask"></p>
 <div class="roll"><svg id="bar" viewBox="0 0 360 150" role="img" aria-label="Bar of music"></svg></div>
 <details id="beambox"><summary>Use beam buttons instead</summary><div class="modes" id="beamrow" role="group" aria-label="Beams"></div></details>
@@ -66,7 +66,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div class="acts" id="mv"><button id="left">← Move note</button><button id="right">Move note →</button></div>
 <div class="keys" id="keys" role="group" aria-label="Rests to place"></div>
 <div class="acts"><button id="check">Check</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="show">Show answer</button><button id="next">Next bar</button></div>
-<div class="foot"><label class="tog"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button></div>
+<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button></div>
 <div id="out" aria-live="polite"></div>
 <section class="rules"><h2>Rules being checked</h2><dl>
 <div><dt>Finish the beat first</dt><dd>After a note, complete its beat before starting a rest for the next one.</dd></div>
@@ -171,24 +171,34 @@ function spots(ts, d) {
   return r;
 }
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-function make(set) {
-  if (set === "Note position") {
-    const ts2 = pick(SETS[set]), d = pick(TS[ts2][0] === 6 ? [1, 2, 2, 4, 6] : ts2 === "4/4" || ts2 === "3/4" ? [1, 2, 2, 4, 8] : [1, 2, 2, 4]);
-    return { ts: ts2, notes: [{ p: pick(spots(ts2, d)), d }] };
+function levelTS(set, l) {
+  const S = SETS[set], all = Object.keys(TS);
+  if (S && S.length < all.length) return l === 1 ? S.slice(0, { Simple: 3, Compound: 1, Irregular: 2 }[set]) : S;
+  return l === 1 ? SETS.Simple : l === 2 ? SETS.Simple.concat("6/8") : l === 3 ? SETS.Simple.concat(SETS.Compound) : all;
+}
+function make(set, l = 3) {
+  for (; ; ) {
+    const ts = pick(levelTS(set, l)), G = TS[ts], one = set === "Note position", q = { ts, notes: [] }, big = ts === "4/4" || ts === "3/4";
+    if (!one && l > 1 && Math.random() < 0.06) return q;
+    const ds = [0, big ? [4, 4, 8] : [4, 6], [2], [2, 2, 4, 6, ...big ? [8] : []], [1, 1, 2, 2, 4, 6], [1, 1, 1, 2]][l], n = one || l < 3 ? 1 : pick([0, 0, 0, [1, 2, 2], [1, 2, 3], [2, 3, 3]][l]);
+    for (let i = 0; i < n; i++) {
+      const d = pick(ds), a = spots(ts, d).filter((p) => {
+        const b = at(ts, p);
+        if (l === 1 && !(b.o === 0 && (b.g === d || d === 8))) return false;
+        if (l === 5 && b.o === 0 && (one || i === 0)) return false;
+        return (d !== 6 || b.g === 6 || big) && q.notes.every((m) => p + d <= m.p || m.p + m.d <= p);
+      });
+      if (a.length) q.notes.push({ p: pick(a), d });
+    }
+    if (!q.notes.length) continue;
+    q.notes.sort((x, y) => x.p - y.p);
+    const clash = q.notes.some((m, i) => {
+      const z = q.notes[i + 1];
+      return z && m.p + m.d === z.p && m.d < 4 && z.d < 4 && at(ts, z.p).o !== 0;
+    });
+    const rests = sum(gaps(q).map((g) => solve(q, g).length));
+    if (!clash && rests >= (l === 5 ? 3 : 1) && rests <= 11) return q;
   }
-  const ts = pick(SETS[set]), G = TS[ts], L = sum(G), k = Math.random(), q = { ts, notes: [] };
-  if (k < 0.06) return q;
-  for (let i = 0, n = pick([1, 2, 2, 3]); i < n; i++) {
-    const d = pick(G.includes(6) ? [1, 2, 2, 4, 6] : [1, 2, 2, 4, 4, 6]), a = spots(ts, d).filter((p) => (d !== 6 || at(ts, p).g === 6 || ts === "4/4" || ts === "3/4") && q.notes.every((m) => p + d <= m.p || m.p + m.d <= p));
-    if (a.length) q.notes.push({ p: pick(a), d });
-  }
-  q.notes.sort((x, y) => x.p - y.p);
-  const clash = q.notes.some((m, i) => {
-    const z = q.notes[i + 1];
-    return z && m.p + m.d === z.p && m.d < 4 && z.d < 4 && at(ts, z.p).o !== 0;
-  });
-  const rests = sum(gaps(q).map((g) => solve(q, g).length));
-  return clash || rests < 1 || rests > 9 ? make(set) : q;
 }
 const starts = (it) => {
   let p = 0;
@@ -252,22 +262,70 @@ function judgeRests(ts, it) {
   }
   return out;
 }
-function fillBeat(g) {
+const FILL = [0, [2, 2, 2, 4], [2, 2, 2, 4, 6], [1, 1, 2, 2, 2, 4, 6], [1, 1, 2, 2, 2, 3, 4, 6], [1, 1, 1, 2, 2, 3]];
+function fillBeat(g, l) {
   const r = [];
   let p = 0;
   while (p < g) {
-    const d = pick((g === 6 ? [1, 1, 2, 2, 2, 2, 3, 4, 6] : [1, 1, 2, 2, 2, 3, 4]).filter((d2) => p + d2 <= g && (d2 < 2 || d2 === 3 || p % 2 === 0) && (d2 !== 3 || p % 2 === 0 || p + d2 === g)));
+    const d = pick(FILL[l].filter((d2) => p + d2 <= g && (d2 < 6 || g === 6) && (d2 < 2 || d2 === 3 || p % 2 === 0) && (d2 !== 3 || p % 2 === 0 || p + d2 === g)).concat(p % 2 ? [1] : []));
     r.push({ d });
     p += d;
   }
   return r;
 }
-function makeGroup() {
+function makeGroup(l = 4) {
   for (; ; ) {
-    const ts = pick(Object.keys(TS)), it = [].concat(...TS[ts].map((g) => Math.random() < 0.15 ? [{ d: g, r: 1 }] : fillBeat(g)));
-    const P = starts(it);
-    if (autoBeam(ts, it).filter(Boolean).length >= 3 && it.length <= 16 && judgeRests(ts, it).every((r) => r.ok) && it.every((x, i) => x.r || noteRule(ts, P[i], x.d).ok)) return { ts, it };
+    const ts = pick(levelTS("All", l)), it = [].concat(...TS[ts].map((g) => l > 2 && Math.random() < 0.15 ? [{ d: g, r: 1 }] : fillBeat(g, l)));
+    const P = starts(it), need = [0, 2, 2, 3, 4, Math.floor(sum(TS[ts]) * 0.4)][l];
+    if (autoBeam(ts, it).filter(Boolean).length >= need && it.length <= 16 && judgeRests(ts, it).every((r) => r.ok) && it.every((x, i) => x.r || noteRule(ts, P[i], x.d).ok)) return { ts, it };
   }
+}
+const keyOf = (x) => x.d + (x.r ? "r" : "n");
+function tally(it) {
+  const c = {};
+  it.forEach((x) => {
+    const k = x.w ? "w" : keyOf(x);
+    c[k] = (c[k] || 0) + 1;
+  });
+  return c;
+}
+function makeChallenge(ts, l) {
+  for (; ; ) {
+    const notes = [];
+    let p = 0;
+    TS[ts].forEach((g) => fillBeat(g, l).forEach((x) => {
+      if (Math.random() > 0.35) notes.push({ p, d: x.d });
+      p += x.d;
+    }));
+    const q = { ts, notes }, it = [];
+    if (notes.length < 2 || !gaps(q).length) continue;
+    const all = notes.map((n2) => ({ p: n2.p, x: { d: n2.d } }));
+    gaps(q).forEach((g) => {
+      let s = g[0];
+      solve(q, g).forEach((d) => {
+        all.push({ p: s, x: { d, r: 1 } });
+        s += d;
+      });
+    });
+    all.sort((a, b) => a.p - b.p).forEach((a) => it.push(a.x));
+    const c = tally(it), ks = Object.keys(c).sort(() => Math.random() - 0.5), n = l < 4 ? l : ks.length;
+    if (ks.length < n || l === 5 && it.length < 5) continue;
+    if (l > 1 && l < 4) {
+      const i = ks.findIndex((k) => k.endsWith("r"));
+      ks.unshift(ks.splice(i, 1)[0]);
+    }
+    const need = {};
+    ks.slice(0, n).forEach((k) => need[k] = c[k]);
+    return { ts, it, need, exact: l === 5 };
+  }
+}
+const say1 = (k, n) => "".concat(n, " ").concat(NAME[parseInt(k)].toLowerCase(), " ").concat(k.endsWith("r") ? "rest" : "note").concat(n > 1 ? "s" : "");
+function listOf(a) {
+  return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+}
+function judgeChallenge(ch, it) {
+  const c = tally(it), miss = Object.keys(ch.need).filter((k) => (c[k] || 0) < ch.need[k]).map((k) => say1(k, ch.need[k] - (c[k] || 0))), extra = ch.exact ? Object.keys(c).filter((k) => c[k] > (ch.need[k] || 0)).map((k) => k === "w" ? "a whole-bar rest" : say1(k, c[k] - (ch.need[k] || 0))) : [];
+  return { ch: 1, ok: !miss.length && !extra.length, why: miss.length || extra.length ? (miss.length ? "Still needed: ".concat(listOf(miss), ". ") : "") + (extra.length ? "Not part of the challenge: ".concat(listOf(extra), ".") : "") : "You used everything the challenge asked for." };
 }
 {
   let note2 = function(d, beamed) {
@@ -321,7 +379,10 @@ function makeGroup() {
     $("out").innerHTML = o;
     snap();
   }, chrome2 = function() {
-    const F = set === "Freestyle", G = set === "Grouping";
+    const F = set === "Freestyle", G = set === "Grouping", C = F && lev() > 0;
+    $("level").innerHTML = LEVELS.map((n, i) => i || F ? '<option value="'.concat(i, '">').concat(n, "</option>") : "").join("");
+    $("level").value = lev();
+    $("guide").hidden = lev() === 5;
     if (!free()) restSet = set;
     $("mode").value = restSet;
     $("rw").hidden = free();
@@ -331,8 +392,9 @@ function makeGroup() {
     $("fts").value = fts;
     $("keys").hidden = G;
     $("undo").hidden = G;
-    $("next").hidden = F;
-    $("show").textContent = F ? "Show beams" : "Show answer";
+    $("next").hidden = F && !C;
+    $("next").textContent = C ? "New challenge" : "Next bar";
+    $("show").textContent = F && !C ? "Show beams" : "Show answer";
     $("kn").setAttribute("aria-pressed", kind === "n");
     $("kr").setAttribute("aria-pressed", kind === "r");
     const k = F && kind === "n" ? "n" : "r";
@@ -340,7 +402,7 @@ function makeGroup() {
       $("keys").dataset.k = k;
       $("keys").innerHTML = (k === "n" ? [16, 12, 8, 6, 4, 3, 2, 1] : [16, ...SIZES]).map((d) => '<button data-d="'.concat(d, '"><svg viewBox="').concat(k === "n" ? "-20 -33 40 46" : "-20 -22 40 46", '" fill="currentColor" aria-hidden="true">').concat(k === "n" ? note2(d) : R[d], "</svg>").concat(NAME[d], "</button>")).join("");
     }
-    $("score").textContent = F ? "Freestyle isn’t scored" : total ? "".concat(right, " of ").concat(total, " right on the first check") : "No answers checked yet";
+    $("score").textContent = F && !C ? "Freestyle isn’t scored without a challenge" : total ? "".concat(right, " of ").concat(total, " right on the first check") : "No answers checked yet";
     $("beambox").hidden = !free() || !beamPairs().length;
     $("bar").style.cursor = free() ? "pointer" : "";
     $("beamrow").innerHTML = free() ? beamPairs().map((i) => '<button id="b'.concat(i, '" data-b="').concat(i, '" aria-pressed="').concat(!!bm[i], '" aria-label="Beam ').concat(i + 1, " to ").concat(i + 2, '">').concat(i + 1, "–").concat(i + 2, "</button>")).join("") : "";
@@ -384,10 +446,11 @@ function makeGroup() {
     });
     if (end < L) h += '<rect x="'.concat(X(end) + 1, '" y="54" width="').concat((L - end) * u - 2, '" height="52" rx="4" fill="none" stroke="var(--felt)" stroke-width="2" stroke-dasharray="5 4"/>');
     $("bar").innerHTML = h;
-    $("ask").textContent = set === "Grouping" ? "".concat(fts.replace(/\+/g, " + "), ": beam these notes correctly") + (W > 360 ? ". Swipe the bar sideways." : "") : "".concat(fts.replace(/\+/g, " + "), ": build your own bar") + (W > 360 ? ". Swipe the bar sideways." : "");
+    $("ask").textContent = set === "Grouping" ? "".concat(fts.replace(/\+/g, " + "), ": beam these notes correctly") + (W > 360 ? ". Swipe the bar sideways." : "") : "".concat(fts.replace(/\+/g, " + "), ": ").concat(ch ? "".concat(ch.exact ? "use exactly" : "use at least", " ").concat(listOf(Object.keys(ch.need).map((k) => say1(k, ch.need[k])))) : "build your own bar") + (W > 360 ? ". Swipe the bar sideways." : "");
     let o = msg || (set === "Grouping" ? "<p>Tap the first note of a group, then the last one. Everything between them is beamed together. Tap the same note twice to separate it.</p>" : "<p>Add notes and rests until the bar is full. To beam short notes, tap the first one, then the last one.</p>");
     if (fr) {
       const wrong = fr.filter((r) => !r.ok), ok = !wrong.length, li = (r) => {
+        if (r.ch) return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>Challenge: ').concat(r.ok ? "complete" : "not complete", "</b><br>").concat(r.why, "</li>");
         const one = r.a === r.z, t = one ? "".concat(r.a + 1, ". ").concat(NAME[it[r.a].w ? 16 : it[r.a].d], " ").concat(it[r.a].r ? "rest" : "note") : "Notes ".concat(r.a + 1, "–").concat(r.z + 1, ", ").concat(r.miss ? "not beamed" : "beamed");
         return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(t, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(r.why, "</li>");
       };
@@ -450,7 +513,8 @@ function makeGroup() {
     const P = starts(it);
     msg = "";
     fr = [...it.map((x, i) => x.r ? null : { a: i, z: i, ...noteRule(fts, P[i], x.d) }).filter((r) => r && !r.ok), ...judgeRests(fts, it), ...judgeBeams(fts, it, bm)];
-    if (set === "Grouping" && !counted) {
+    if (ch && set === "Freestyle") fr.unshift(judgeChallenge(ch, it));
+    if ((set === "Grouping" || ch) && !counted) {
       counted = true;
       total++;
       if (fr.every((r) => r.ok)) right++;
@@ -458,6 +522,14 @@ function makeGroup() {
     draw2();
   }, showF2 = function() {
     sel = null;
+    if (ch) {
+      it = ch.it.map((x) => ({ ...x }));
+      bm = autoBeam(fts, it);
+      counted = true;
+      checkF2();
+      msg = "The answer";
+      return draw2();
+    }
     bm = autoBeam(fts, it);
     counted = true;
     fr = null;
@@ -465,10 +537,15 @@ function makeGroup() {
     checkF2();
     msg = set === "Grouping" ? "The answer" : fr.every((r) => r.ok) ? "Beams by beat" : "Beams fixed, but check these";
     draw2();
-  }, freshF2 = function() {
+  }, freshF2 = function(keep) {
     sel = null;
+    ch = null;
+    if (set === "Freestyle" && lev()) {
+      ch = makeChallenge(keep === true ? fts : pick(levelTS("All", lev())), lev());
+      fts = ch.ts;
+    }
     if (set === "Grouping") {
-      const g = makeGroup();
+      const g = makeGroup(lev());
       fts = g.ts;
       it = g.it;
     } else it = [];
@@ -495,7 +572,7 @@ function makeGroup() {
     if (free()) return freshF2();
     const old = JSON.stringify(q);
     do {
-      q = make(set);
+      q = make(set, lev());
     } while (JSON.stringify(q) === old);
     put = [];
     res = null;
@@ -530,9 +607,22 @@ function makeGroup() {
   const cur = () => gaps(q).findIndex((g, i) => !full(g, i));
   const snap = () => {
     var _a2, _b2, _c2;
-    (_c2 = (_b2 = (_a2 = window.claude) == null ? void 0 : _a2.hot) == null ? void 0 : _b2.snapshot) == null ? void 0 : _c2.call(_b2, () => ({ set, q, put, right, total, counted, fts, it, bm, kind }));
+    (_c2 = (_b2 = (_a2 = window.claude) == null ? void 0 : _a2.hot) == null ? void 0 : _b2.snapshot) == null ? void 0 : _c2.call(_b2, () => ({ set, q, put, right, total, counted, fts, it, bm, kind, ch, lv }));
   };
   const LABEL = { "Note position": "Where the note lands", Mixed: "Mixed bars" };
+  const LEVELS = ["No challenge", "Very easy", "Easy", "Medium", "Hard", "Extreme"];
+  let lv = { Rests: 3, Grouping: 3, Freestyle: 0 }, ch = null;
+  try {
+    const s = JSON.parse(localStorage.getItem("rest-levels"));
+    if (s) {
+      for (const k in lv) if (LEVELS[s[k]] && (s[k] > 0 || k === "Freestyle")) lv[k] = s[k];
+    }
+  } catch {
+  }
+  const tab = () => free() ? set : "Rests", lev = () => lv[tab()];
+  const guides = () => {
+    $("beats").checked = lev() < 4;
+  };
   let restSet = "Note position", sel = null, xs = [];
   let fts = "4/4", it = [], bm = [], fr = null, kind = "n";
   const free = () => set === "Freestyle" || set === "Grouping";
@@ -630,6 +720,7 @@ function makeGroup() {
     } catch {
     }
     if (set === "Freestyle") fts = "4/4";
+    guides();
     fresh2();
   };
   let armed = 0;
@@ -648,13 +739,13 @@ function makeGroup() {
     const old = JSON.stringify(free() ? [fts, it] : q), now = () => JSON.stringify(free() ? [fts, it] : q);
     right = total = 0;
     kind = "n";
-    $("beats").checked = true;
+    guides();
     $("beambox").open = false;
     do {
       if (set === "Freestyle") fts = pick(Object.keys(TS));
       fresh2();
     } while (now() === old);
-    msg = set === "Freestyle" ? "<p>Everything is reset. Here is an empty bar in a random time signature.</p>" : "<p>Everything is reset. Here is a new random bar.</p>";
+    msg = set === "Freestyle" && lev() ? "<p>Everything is reset. Here is a new challenge.</p>" : set === "Freestyle" ? "<p>Everything is reset. Here is an empty bar in a random time signature.</p>" : "<p>Everything is reset. Here is a new random bar.</p>";
     draw2();
     scrollTo(0, 0);
   };
@@ -669,6 +760,15 @@ function makeGroup() {
   };
   $("fts").onchange = (e) => {
     fts = e.target.value;
+    freshF2(true);
+  };
+  $("level").onchange = (e) => {
+    lv[tab()] = +e.target.value;
+    try {
+      localStorage.setItem("rest-levels", JSON.stringify(lv));
+    } catch {
+    }
+    guides();
     fresh2();
   };
   $("kn").onclick = () => {
@@ -697,8 +797,14 @@ function makeGroup() {
         bm = d.bm;
         fts = d.fts;
         kind = d.kind;
+        ch = d.ch || null;
+        lv = d.lv || lv;
       }
-    } else return fresh2();
+      guides();
+    } else {
+      guides();
+      return fresh2();
+    }
     draw2();
   };
   ((_b = (_a = window.claude) == null ? void 0 : _a.hot) == null ? void 0 : _b.ready) ? window.claude.hot.ready(start) : start((_d = (_c = window.claude) == null ? void 0 : _c.hot) == null ? void 0 : _d.data);
