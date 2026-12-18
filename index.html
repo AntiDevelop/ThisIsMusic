@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Rests and grouping trainer</title>
+<meta name="claude:search" content="Interactive music theory practice for placing rests in a bar, in the style of ABRSM Grade 5. Build a bar freely from notes and rests and beam it, or beam a given bar. Tap rests to fill the silent gaps between notes on a staff, then check to see why each rest is right or wrong. A note can be moved along the bar to see when rests must split. Covers simple, compound and irregular time with endless questions. Red felt and white piano key look; also a rest grouping quiz or rhythm exercise.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#1a1516;--felt:#9c1830;--soft:#f5eaec;--line:#cbbfc1;--ok:#12653f;--bad:#b3261e;--mute:#5d5052}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#151213;--ink:#f4eeee;--felt:#6d1022;--soft:#2a1e21;--line:#57484b;--ok:#7fd6a8;--bad:#ff9c92;--mute:#c0b3b5}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#151213;--ink:#f4eeee;--felt:#6d1022;--soft:#2a1e21;--line:#57484b;--ok:#7fd6a8;--bad:#ff9c92;--mute:#c0b3b5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;line-height:1.1;margin:0}
+.w{max-width:860px;margin:auto;padding-inline:16px}
+button{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 14px;cursor:pointer}
+:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--felt);color:#fff;padding-block:18px 96px}
+header h1{font-size:clamp(28px,7vw,40px)}
+header .w{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:baseline}
+.sheet{margin-top:-80px}
+.paper{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;box-shadow:0 6px 18px #0003}
+.paper svg{display:block;width:100%;height:auto}
+.modes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.modes button{padding:4px 11px}
+.modes [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;max-width:100%}
+.roll{overflow-x:auto}#beamrow span{flex:1 1 100%;font-size:15px}#beamrow button{min-width:52px}
+[hidden]{display:none!important}
+#ask{margin:8px 0 0;font-weight:600}
+</style>
+<header><div class="w"><h1>Rests and grouping trainer</h1><span id="score">No answers checked yet</span></div></header>
+<main class="w sheet">
+<div class="paper">
+<div class="modes"><label>Practice <select id="mode"></select></label></div>
+<p id="ask"></p>
+<div class="roll"><svg id="bar" viewBox="0 0 360 150" role="img" aria-label="Bar of music"></svg></div>
+<div class="modes" id="beamrow" role="group" aria-label="Beams"></div>
+</div>
+<style>
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:#1a1516;padding:3px;border-radius:8px;margin-top:14px}
+.keys button{background:#fffdfa;color:#1a1516;border:0;border-radius:2px 2px 7px 7px;display:grid;justify-items:center;padding:2px 2px 8px;font-size:14px;line-height:1.15;min-height:92px;align-content:space-between}
+.keys button:active{background:#eadfe1}
+.keys svg{width:44px;height:50px}
+@media(min-width:640px){.keys{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#check,#next{background:var(--felt);color:#fff;border-color:var(--felt)}
+#check,#mv button{flex:1 1 120px}
+.why{background:var(--bg);border-radius:6px;padding:10px 12px}
+#fs{align-items:center}#fs .modes{margin:0}
+.tog{display:flex;align-items:center;gap:8px;min-height:44px}
+.tog input{width:20px;height:20px;accent-color:#9c1830}
+#out{background:var(--soft);border-radius:8px;padding:14px 16px;margin-top:8px}
+#out h2{font-size:22px}
+#out p{margin:6px 0 0}
+#out ol{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.ok b{color:var(--ok)}.bad b{color:var(--bad)}
+.rules{margin-block:36px 48px}
+.rules h2{font-size:26px;margin-bottom:10px}
+.rules dl{display:grid;gap:12px 28px;margin:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.rules dt{font-weight:700}.rules dd{margin:0}
+</style>
+<div class="acts" id="fs"><label>Time <select id="fts"></select></label><span class="modes"><button id="kn">Notes</button><button id="kr">Rests</button></span></div>
+<div class="acts" id="mv"><button id="left">← Move note</button><button id="right">Move note →</button></div>
+<div class="keys" id="keys" role="group" aria-label="Rests to place"></div>
+<div class="acts"><button id="check">Check</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="show">Show answer</button><button id="next">Next bar</button></div>
+<label class="tog"><input type="checkbox" id="beats" checked> Show beat guides</label>
+<div id="out" aria-live="polite"></div>
+<section class="rules"><h2>Rules being checked</h2><dl>
+<div><dt>Finish the beat first</dt><dd>After a note, complete its beat before starting a rest for the next one.</dd></div>
+<div><dt>One rest per silent beat</dt><dd>In 4/4 and 12/8, two beats can share a rest if they are beats 1–2 or 3–4.</dd></div>
+<div><dt>Compound beats</dt><dd>Silence at the start takes a crotchet rest. Silence at the end takes two quaver rests.</dd></div>
+<div><dt>Fewest rests</dt><dd>Join rests whenever the joined rest still shows the beats.</dd></div>
+<div><dt>Empty bar</dt><dd>One semibreve rest, in every time signature here.</dd></div>
+<div><dt>Beaming</dt><dd>Join short notes in the same beat. In 4/4, never beam from beat 2 into beat 3.</dd></div>
+<div><dt>Plain quavers</dt><dd>They may share a longer beam: half a bar in 4/4, or a whole bar in 2/4 and 3/4.</dd></div>
+<div><dt>Irregular time</dt><dd>Treat each group of 2 or 3 quavers as one beat, and don't cross between groups.</dd></div>
+</dl></section>
+</main>
+<script>
+var _a, _b, _c, _d;
+const TS = { "2/4": [4, 4], "3/4": [4, 4, 4], "4/4": [4, 4, 4, 4], "6/8": [6, 6], "9/8": [6, 6, 6], "12/8": [6, 6, 6, 6], "5/8 (2+3)": [4, 6], "5/8 (3+2)": [6, 4], "7/8 (2+2+3)": [4, 4, 6] };
+const SETS = { "Note position": ["2/4", "3/4", "4/4", "4/4", "6/8", "6/8", "9/8", "12/8"], Mixed: Object.keys(TS), Simple: ["2/4", "3/4", "4/4"], Compound: ["6/8", "9/8", "12/8"], Irregular: ["5/8 (2+3)", "5/8 (3+2)", "7/8 (2+2+3)"] };
+const NAME = { 16: "Semibreve", 12: "Dotted minim", 8: "Minim", 6: "Dotted crotchet", 4: "Crotchet", 3: "Dotted quaver", 2: "Quaver", 1: "Semiquaver" };
+const SIZES = [12, 8, 6, 4, 2, 1];
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+const len = (q) => sum(TS[q.ts]);
+function at(ts, p) {
+  let s = 0, i = 0;
+  for (const g of TS[ts]) {
+    if (p < s + g) return { i, s, g, o: p - s };
+    s += g;
+    i++;
+  }
+  return { i: i - 1, s: s - TS[ts][i - 1], g: TS[ts][i - 1], o: 0 };
+}
+const word = (ts) => /\+/.test(ts) ? "group" : "beat";
+function span(ts, p, d) {
+  const a = at(ts, p).i + 1, b = at(ts, p + d - 1).i + 1, w = word(ts);
+  return a === b ? "".concat(w, " ").concat(a) : "".concat(w, "s ").concat(a, "–").concat(b);
+}
+function gaps(q) {
+  const r = [];
+  let p = 0;
+  for (const n of q.notes) {
+    if (n.p > p) r.push([p, n.p]);
+    p = n.p + n.d;
+  }
+  if (p < len(q)) r.push([p, len(q)]);
+  return r;
+}
+const whole = (q, g) => g[1] - g[0] === len(q);
+const A = (d) => NAME[d].toLowerCase() + " rest";
+function place(ts, p, d) {
+  const b = at(ts, p), w = word(ts), cross = b.o + d > b.g, half = b.g * 2, n = b.i + 1;
+  if (cross) {
+    if ((ts === "4/4" || ts === "12/8") && d === half) {
+      if (p % half === 0) return { ok: 1, why: "It covers ".concat(span(ts, p, d), ", exactly half the bar, so two beats can share one rest.") };
+      if (b.o === 0) return { ok: 0, why: "It covers ".concat(span(ts, p, d), " and hides the middle of the bar. A shared rest is only allowed on beats 1–2 or 3–4.") };
+    }
+    if (b.o > 0) return { ok: 0, why: "It starts partway through ".concat(w, " ").concat(n, " and runs into ").concat(w, " ").concat(n + 1, ". Finish ").concat(w, " ").concat(n, " first, then start a new rest.") };
+    if (ts === "3/4" && d === 8) return { ok: 0, why: "In 3/4, two silent beats need two crotchet rests, so that each beat shows." };
+    if (ts === "9/8" && d === 12) return { ok: 0, why: "In 9/8, two silent beats need two dotted crotchet rests, so that each beat shows." };
+    return { ok: 0, why: "It is longer than one ".concat(w, " and hides where ").concat(w, " ").concat(n + 1, " starts.") };
+  }
+  if (d === b.g) return { ok: 1, why: "It fills the whole of ".concat(w, " ").concat(n, " with one rest.") };
+  if (d === 4) return b.o === 0 ? { ok: 1, why: "The first two quavers of a three-quaver ".concat(w, " are silent, and they take one crotchet rest.") } : { ok: 0, why: "It sits on the last part of a three-quaver ".concat(w, ". Use two quaver rests there, so that each quaver shows.") };
+  if (d === 2 && b.o % 2) return { ok: 0, why: "It hides a quaver division inside ".concat(w, " ").concat(n, ". Use a semiquaver rest first to reach that division.") };
+  if (b.o + d === b.g) return { ok: 1, why: "It finishes ".concat(w, " ").concat(n, ", so what follows starts cleanly on a new ").concat(w, ".") };
+  if (b.o === 0) return { ok: 1, why: "It starts ".concat(w, " ").concat(n, " and is the longest rest that fits clearly before the next sound.") };
+  return { ok: 1, why: "It fills ".concat(w, " ").concat(n, " up to its next quaver division or the next sound.") };
+}
+function judge(q, g, ds) {
+  if (whole(q, g)) return ds.map((d) => d === 16 ? { ok: 1, why: "The whole bar is silent, so it takes one semibreve rest in this time signature." } : { ok: 0, why: "The whole bar is silent. Use one semibreve rest instead of separate rests." });
+  let p = g[0];
+  const ps = ds.map((d) => {
+    const x = p;
+    p += d;
+    return x;
+  }), r = ds.map((d, i) => place(q.ts, ps[i], d));
+  for (let i = 0; i < ds.length; i++) for (let j = ds.length; j > i + 1; j--) {
+    const run = ds.slice(i, j), S = sum(run);
+    if (!SIZES.includes(S) || !place(q.ts, ps[i], S).ok) continue;
+    if (S === 6 && run.length === 2 && run[0] === 4) {
+      for (let k = i; k < j; k++) if (!r[k].m) r[k] = { ok: 1, why: "A crotchet rest plus a quaver rest is accepted for a full three-quaver beat. One dotted crotchet rest also works." };
+      continue;
+    }
+    for (let k = i; k < j; k++) if (r[k].ok && !r[k].m) r[k] = { ok: 0, m: 1, why: "The value fits, but there are too many rests. Join these ".concat(run.length, " into one ").concat(A(S), ", which still shows the beats.") };
+  }
+  return r;
+}
+function solve(q, g) {
+  if (whole(q, g)) return [16];
+  const r = [];
+  let p = g[0];
+  while (p < g[1]) {
+    const d = SIZES.find((d2) => p + d2 <= g[1] && place(q.ts, p, d2).ok);
+    r.push(d);
+    p += d;
+  }
+  return r;
+}
+function spots(ts, d) {
+  const r = [];
+  for (let p = 0; p + d <= sum(TS[ts]); p++) {
+    const b = at(ts, p), fits = b.o + d <= b.g;
+    if (d === 1 || fits && (d === 2 || d === 4) && b.o % 2 === 0 || fits && d === 6 || d === 8 && b.o === 0 && (ts === "4/4" || ts === "3/4")) r.push(p);
+  }
+  return r;
+}
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+function make(set) {
+  if (set === "Note position") {
+    const ts2 = pick(SETS[set]), d = pick(TS[ts2][0] === 6 ? [1, 2, 2, 4, 6] : ts2 === "2/4" ? [1, 2, 4] : [1, 2, 2, 4, 8]);
+    return { ts: ts2, notes: [{ p: pick(spots(ts2, d)), d }] };
+  }
+  const ts = pick(SETS[set]), G = TS[ts], L = sum(G), k = Math.random(), q = { ts, notes: [] };
+  const first = () => ({ p: 0, d: pick([1, 2, G[0], ...G[0] === 6 ? [4] : [], ...ts === "4/4" || ts === "3/4" ? [6] : []]) });
+  const last = () => {
+    const g = G[G.length - 1], d = pick([1, 2, g]);
+    return { p: L - d, d };
+  };
+  if (k < 0.07) return q;
+  if (k < 0.4) q.notes = [first()];
+  else if (k < 0.63) q.notes = [last()];
+  else if (k < 0.85 || G.length < 3) q.notes = [first(), last()];
+  else {
+    const i = 1 + Math.floor(Math.random() * (G.length - 2)), p = sum(G.slice(0, i));
+    q.notes = [{ p, d: pick([2, G[i]]) }];
+  }
+  return gaps(q).length ? q : make(set);
+}
+const starts = (it) => {
+  let p = 0;
+  return it.map((x) => {
+    const s = p;
+    p += x.d;
+    return s;
+  });
+};
+const beamable = (x) => !!x && !x.r && x.d < 4;
+const isStart = (ts, p) => p >= sum(TS[ts]) || at(ts, p).o === 0;
+function noteRule(ts, p, d) {
+  const b = at(ts, p), w = word(ts), n = b.i + 1, e = p + d, simple = /\/4$/.test(ts), N = NAME[d].toLowerCase();
+  if (b.o + d <= b.g) return { ok: 1, why: "It fits inside ".concat(w, " ").concat(n, ".") };
+  if (b.o === 0 && isStart(ts, e)) return { ok: 1, why: "It covers ".concat(span(ts, p, d), " exactly.") };
+  if (ts === "4/4" && p < 8 && e > 8) return { ok: 0, why: "This ".concat(N, " hides the middle of the bar, between beats 2 and 3. Split it there into two tied notes.") };
+  if (simple && d === 6 && b.o % 2 === 0) return { ok: 1, why: "A dotted crotchet can start or finish on the half-beat." };
+  if (simple && d === 4 && b.o === 2) return { ok: 1, why: "An off-beat crotchet is accepted syncopation." };
+  return { ok: 0, why: "This ".concat(N, " starts in ").concat(w, " ").concat(n, " and hides where ").concat(w, " ").concat(n + 1, " begins. Split it there into two tied notes, or use a value that fits the ").concat(w, ".") };
+}
+function beamRuns(it, bm) {
+  const r = [];
+  let i = 0;
+  while (i < it.length) {
+    let j = i;
+    while (bm[j] && beamable(it[j]) && beamable(it[j + 1])) j++;
+    if (j > i) r.push([i, j]);
+    i = j + 1;
+  }
+  return r;
+}
+function judgeBeams(ts, it, bm) {
+  const P = starts(it), out = [], w = word(ts);
+  for (const [a, z] of beamRuns(it, bm)) {
+    const s = P[a], e = P[z] + it[z].d, cross = [];
+    for (let k = a + 1; k <= z; k++) if (isStart(ts, P[k])) cross.push(k);
+    let R;
+    if (!cross.length) R = { ok: 1, why: "They all belong to ".concat(w, " ").concat(at(ts, s).i + 1, ", so one beam shows that ").concat(w, ".") };
+    else if (!/\/4$/.test(ts)) R = { ok: 0, why: "This beam joins ".concat(span(ts, s, e - s), ". In this time signature, start a new beam on each ").concat(w, ".") };
+    else if (it.slice(a, z + 1).some((x) => x.d !== 2)) R = { ok: 0, why: "This beam joins ".concat(span(ts, s, e - s), " but is not all quavers. Groups with semiquavers or dotted quavers are beamed one beat at a time.") };
+    else if (ts === "4/4" && s < 8 && e > 8) R = { ok: 0, why: "This beam crosses the middle of the bar. In 4/4, never beam from beat 2 into beat 3." };
+    else if (!cross.some((k) => P[k] - 4 >= s || P[k] + 4 <= e)) R = { ok: 0, why: "This beam joins the end of one beat to the start of the next without showing a full beat." };
+    else R = { ok: 1, why: ts === "4/4" ? "Quavers may share a beam within beats 1–2 or within beats 3–4." : "In ".concat(ts, ", a run of plain quavers may share a beam across beats.") };
+    out.push({ a, z, ...R });
+  }
+  for (let i = 0; i + 1 < it.length; i++) if (beamable(it[i]) && beamable(it[i + 1]) && !bm[i] && !isStart(ts, P[i + 1])) out.push({ a: i, z: i + 1, miss: 1, ok: 0, why: "Both are in ".concat(w, " ").concat(at(ts, P[i + 1]).i + 1, ", so they should be joined.") });
+  return out.sort((x, y) => x.a - y.a);
+}
+function autoBeam(ts, it) {
+  const P = starts(it);
+  return it.map((x, i) => beamable(x) && beamable(it[i + 1]) && !isStart(ts, P[i + 1]));
+}
+function judgeRests(ts, it) {
+  const P = starts(it), out = [], q = { ts, notes: it.map((x, i) => ({ p: P[i], d: x.d, r: x.r })).filter((x) => !x.r) };
+  for (let i = 0; i < it.length; i++) if (it[i].r) {
+    let j = i;
+    while (it[j + 1] && it[j + 1].r) j++;
+    const g = [P[i], P[j] + it[j].d], ds = it.slice(i, j + 1).map((x) => x.w ? 16 : x.d);
+    judge(q, g, ds).forEach((r, k) => out.push({ a: i + k, z: i + k, ...r }));
+    i = j;
+  }
+  return out;
+}
+const PAT = { 4: [[4], [2, 2], [2, 2], [1, 1, 1, 1], [3, 1], [2, 1, 1], [1, 1, 2], [1, 2, 1]], 6: [[6], [2, 2, 2], [2, 2, 2], [4, 2], [3, 1, 2], [2, 1, 1, 2], [1, 1, 1, 1, 1, 1], [1, 1, 2, 2], [2, 2, 1, 1]] };
+function makeGroup() {
+  for (; ; ) {
+    const ts = pick(Object.keys(TS)), it = [].concat(...TS[ts].map((g) => pick(PAT[g]))).map((d) => ({ d }));
+    if (autoBeam(ts, it).filter(Boolean).length >= 3) return { ts, it };
+  }
+}
+{
+  let note2 = function(d, beamed) {
+    const open = d >= 8;
+    return '<ellipse cy="5" rx="6" ry="4.4" transform="rotate(-20 0 5)" '.concat(open ? 'fill="none" stroke="currentColor" stroke-width="2"' : "", "/>") + (d === 16 ? "" : '<path d="M5.3 3v-31" stroke="currentColor" stroke-width="1.5"/>') + (d <= 3 && !beamed ? flag(-28) : "") + (d === 1 && !beamed ? flag(-20) : "") + (d % 3 === 0 ? '<circle cx="11" cy="5" r="2.2"/>' : "");
+  }, draw2 = function() {
+    if (free()) return drawF2();
+    chrome2();
+    const L = len(q), x0 = 64, u = (350 - x0) / L, X = (p) => x0 + p * u, G = gaps(q), c = cur(), guide = $("beats").checked || res;
+    let h = "", s = 0;
+    if (guide) TS[q.ts].forEach((g, i) => {
+      h += '<rect x="'.concat(X(s), '" y="34" width="').concat(g * u, '" height="86" fill="var(--soft)" opacity="').concat(i % 2 ? 0 : 1, '"/><text x="').concat(X(s) + 9, '" y="138" text-anchor="middle" font-size="14" fill="var(--mute)">').concat(i + 1, "</text>");
+      s += g;
+    });
+    for (let i = 0; i < 5; i++) h += '<path d="M6 '.concat(60 + i * 10, 'H352" stroke="var(--mute)" stroke-width="1"/>');
+    h += '<path d="M352 60v40M6 60v40" stroke="var(--ink)" stroke-width="1.6"/>';
+    const [a, b] = q.ts.split(" ")[0].split("/");
+    h += '<g font-family="Libre Caslon Text,Georgia,serif" font-weight="700" font-size="25" text-anchor="middle" fill="var(--ink)"><text x="34" y="79">'.concat(a, '</text><text x="34" y="99">').concat(b, "</text></g>");
+    const sym = (p, m, col) => '<g transform="translate('.concat(X(p) + 9, ' 80)" fill="currentColor" style="color:').concat(col, '">').concat(m, "</g>");
+    q.notes.forEach((n) => h += sym(n.p, note2(n.d), "var(--ink)"));
+    let num = 0;
+    G.forEach((g, i) => {
+      let p = g[0];
+      (put[i] || []).forEach((d, j) => {
+        var _a2;
+        num++;
+        const r = (_a2 = res == null ? void 0 : res[i]) == null ? void 0 : _a2[j], col = r ? r.ok ? "var(--ok)" : "var(--bad)" : "var(--ink)";
+        if (d === 16) h += '<g transform="translate('.concat((X(g[0]) + X(g[1])) / 2, ' 80)" fill="currentColor" style="color:').concat(col, '">').concat(R[16], "</g>");
+        else h += sym(p, R[d], col);
+        if (r) h += '<text x="'.concat(d === 16 ? (X(g[0]) + X(g[1])) / 2 : X(p) + 9, '" y="50" text-anchor="middle" font-size="14" font-weight="700" fill="').concat(col, '">').concat(num, "</text>");
+        p += d;
+      });
+      if (!full(g, i)) h += '<rect x="'.concat(X(p) + 1, '" y="54" width="').concat((g[1] - p) * u - 2, '" height="52" rx="4" fill="none" stroke="').concat(i === c ? "var(--felt)" : "var(--line)", '" stroke-width="2" stroke-dasharray="5 4"/>');
+    });
+    $("bar").innerHTML = h;
+    $("ask").textContent = "".concat(q.ts.replace(/\+/g, " + "), ": fill the silence with rests");
+    let o = msg || "<p>Tap a rest to put it at the start of the dashed box. Press Check when the bar is full.</p>";
+    if (res) {
+      let k = 0;
+      const f = res.flat(), good = f.every((r) => r.ok);
+      o = "<h2>".concat(msg || (good ? "Correct" : "Not yet"), "</h2><ol>") + G.map((g, i) => {
+        let p = g[0];
+        return put[i].map((d, j) => {
+          k++;
+          const r = res[i][j], w = d === 16 ? "whole bar" : span(q.ts, p, d);
+          p += d;
+          return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(k, ". ").concat(NAME[d], " rest, ").concat(w, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(r.why, "</li>");
+        }).join("") + (good ? split2(g, put[i]) : "");
+      }).join("") + "</ol>" + (good ? "" : "<p>Use Undo or Clear, then try again.</p>");
+    }
+    $("out").innerHTML = o;
+    snap();
+  }, chrome2 = function() {
+    const F = set === "Freestyle", G = set === "Grouping";
+    $("mode").value = set;
+    $("mv").hidden = set !== "Note position";
+    $("fs").hidden = !F;
+    $("fts").value = fts;
+    $("keys").hidden = G;
+    $("undo").hidden = G;
+    $("next").hidden = F;
+    $("show").textContent = F ? "Show beams" : "Show answer";
+    $("kn").setAttribute("aria-pressed", kind === "n");
+    $("kr").setAttribute("aria-pressed", kind === "r");
+    const k = F && kind === "n" ? "n" : "r";
+    if ($("keys").dataset.k !== k) {
+      $("keys").dataset.k = k;
+      $("keys").innerHTML = (k === "n" ? [16, 12, 8, 6, 4, 3, 2, 1] : [16, ...SIZES]).map((d) => '<button data-d="'.concat(d, '"><svg viewBox="').concat(k === "n" ? "-20 -33 40 46" : "-20 -22 40 46", '" fill="currentColor" aria-hidden="true">').concat(k === "n" ? note2(d) : R[d], "</svg>").concat(NAME[d], "</button>")).join("");
+    }
+    $("score").textContent = F ? "Freestyle isn’t scored" : total ? "".concat(right, " of ").concat(total, " right on the first check") : "No answers checked yet";
+    $("beamrow").hidden = !free() || !beamPairs().length;
+    $("beamrow").innerHTML = free() ? "<span>Beams: choose a pair to join or separate</span>" + beamPairs().map((i) => '<button id="b'.concat(i, '" data-b="').concat(i, '" aria-pressed="').concat(!!bm[i], '" aria-label="Beam ').concat(i + 1, " to ").concat(i + 2, '">').concat(i + 1, "–").concat(i + 2, "</button>")).join("") : "";
+    if (!free()) {
+      $("bar").setAttribute("viewBox", "0 0 360 150");
+      $("bar").style.width = "100%";
+    }
+  }, drawF2 = function() {
+    chrome2();
+    const L = sum(TS[fts]), W = L > 16 && it.some((x) => x.d < 2) ? 560 : 360, x0 = 64, u = (W - 10 - x0) / L, X = (p) => x0 + p * u, P = starts(it), end = sum(it.map((x) => x.d)), runs = beamRuns(it, bm);
+    $("bar").setAttribute("viewBox", "0 0 ".concat(W, " 150"));
+    $("bar").style.width = W / 3.6 + "%";
+    const bad = /* @__PURE__ */ new Set(), good = /* @__PURE__ */ new Set();
+    (fr || []).forEach((r) => {
+      for (let k = r.a; k <= r.z; k++) (r.ok ? good : bad).add(k);
+    });
+    const col = (i) => bad.has(i) ? "var(--bad)" : good.has(i) ? "var(--ok)" : "var(--ink)";
+    let h = "", s = 0;
+    if ($("beats").checked || fr) TS[fts].forEach((g, i) => {
+      h += '<rect x="'.concat(X(s), '" y="30" width="').concat(g * u, '" height="90" fill="var(--soft)" opacity="').concat(i % 2 ? 0 : 1, '"/><text x="').concat(X(s) + 9, '" y="138" text-anchor="middle" font-size="14" fill="var(--mute)">').concat(i + 1, "</text>");
+      s += g;
+    });
+    for (let i = 0; i < 5; i++) h += '<path d="M6 '.concat(60 + i * 10, "H").concat(W - 8, '" stroke="var(--mute)" stroke-width="1"/>');
+    h += '<path d="M'.concat(W - 8, ' 60v40M6 60v40" stroke="var(--ink)" stroke-width="1.6"/>');
+    const [a, b] = fts.split(" ")[0].split("/");
+    h += '<g font-family="Libre Caslon Text,Georgia,serif" font-weight="700" font-size="25" text-anchor="middle" fill="var(--ink)"><text x="34" y="79">'.concat(a, '</text><text x="34" y="99">').concat(b, "</text></g>");
+    it.forEach((x, i) => {
+      const inRun = runs.some((r) => i >= r[0] && i <= r[1]), cx = x.w ? (X(0) + X(L)) / 2 : X(P[i]) + 9;
+      h += '<g transform="translate('.concat(cx, ' 80)" fill="currentColor" style="color:').concat(col(i), '">').concat(x.r ? R[x.w ? 16 : x.d] : note2(x.d, inRun), '</g><text x="').concat(cx, '" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="').concat(col(i), '">').concat(i + 1, "</text>");
+    });
+    runs.forEach(([a2, z]) => {
+      const sx = (i) => X(P[i]) + 14.3, ln = (x1, x2, y) => '<path d="M'.concat(x1 - 0.7, " ").concat(y, "H").concat(x2 + 0.7, '" stroke="var(--ink)" stroke-width="4"/>');
+      h += ln(sx(a2), sx(z), 51);
+      for (let i = a2; i <= z; i++) if (it[i].d === 1) {
+        if (i < z && it[i + 1].d === 1) h += ln(sx(i), sx(i + 1), 58);
+        else if (!(i > a2 && it[i - 1].d === 1)) h += i > a2 && (i === z || it[i - 1].d === 3) ? ln(sx(i) - 8, sx(i), 58) : ln(sx(i), sx(i) + 8, 58);
+      }
+    });
+    if (end < L) h += '<rect x="'.concat(X(end) + 1, '" y="54" width="').concat((L - end) * u - 2, '" height="52" rx="4" fill="none" stroke="var(--felt)" stroke-width="2" stroke-dasharray="5 4"/>');
+    $("bar").innerHTML = h;
+    $("ask").textContent = set === "Grouping" ? "".concat(fts.replace(/\+/g, " + "), ": beam these notes correctly") + (W > 360 ? ". Swipe the bar sideways." : "") : "".concat(fts.replace(/\+/g, " + "), ": build your own bar") + (W > 360 ? ". Swipe the bar sideways." : "");
+    let o = msg || (set === "Grouping" ? "<p>Join the notes that belong together, then press Check.</p>" : "<p>Add notes and rests until the bar is full. Join short notes with the beam buttons, then press Check.</p>");
+    if (fr) {
+      const wrong = fr.filter((r) => !r.ok), ok = !wrong.length, li = (r) => {
+        const one = r.a === r.z, t = one ? "".concat(r.a + 1, ". ").concat(NAME[it[r.a].w ? 16 : it[r.a].d], " ").concat(it[r.a].r ? "rest" : "note") : "Notes ".concat(r.a + 1, "–").concat(r.z + 1, ", ").concat(r.miss ? "not beamed" : "beamed");
+        return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(t, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(r.why, "</li>");
+      };
+      o = "<h2>".concat(msg || (ok ? "Correct" : "Not yet"), "</h2>") + (ok && !fr.length ? "<p>Every note shows the beats clearly, and nothing needs a beam.</p>" : "") + "<ol>".concat(wrong.concat(fr.filter((r) => r.ok)).map(li).join(""), "</ol>");
+    }
+    $("out").innerHTML = o;
+    snap();
+  }, addF2 = function(d) {
+    const L = sum(TS[fts]), left = L - fend();
+    fr = null;
+    msg = "";
+    if (!left) return say("The bar is already full. Press Check, or Undo to change the last symbol.");
+    if (kind === "r" && d === 16) {
+      if (it.length) return say("A semibreve rest stands for a completely silent bar here. Press Clear first to use it.");
+      it = [{ d: L, r: 1, w: 1 }];
+      return draw2();
+    }
+    if (d > left) return say("A ".concat(NAME[d].toLowerCase(), " ").concat(kind === "r" ? "rest" : "note", " is too long for the space left in this bar."));
+    it.push(kind === "r" ? { d, r: 1 } : { d });
+    bm[it.length - 1] = false;
+    draw2();
+  }, checkF2 = function() {
+    const L = sum(TS[fts]), e = fend();
+    if (e < L) return say("The bar isn’t full yet. Continue from ".concat(word(fts), " ").concat(at(fts, e).i + 1, "."));
+    const P = starts(it);
+    msg = "";
+    fr = [...it.map((x, i) => x.r ? null : { a: i, z: i, ...noteRule(fts, P[i], x.d) }).filter((r) => r && !r.ok), ...judgeRests(fts, it), ...judgeBeams(fts, it, bm)];
+    if (set === "Grouping" && !counted) {
+      counted = true;
+      total++;
+      if (fr.every((r) => r.ok)) right++;
+    }
+    draw2();
+  }, showF2 = function() {
+    bm = autoBeam(fts, it);
+    counted = true;
+    fr = null;
+    if (fend() < sum(TS[fts])) return say("Beamed by beat so far. Fill the bar to check it all.");
+    checkF2();
+    msg = set === "Grouping" ? "The answer" : fr.every((r) => r.ok) ? "Beams by beat" : "Beams fixed, but check these";
+    draw2();
+  }, freshF2 = function() {
+    if (set === "Grouping") {
+      const g = makeGroup();
+      fts = g.ts;
+      it = g.it;
+    } else it = [];
+    bm = [];
+    fr = null;
+    msg = "";
+    counted = false;
+    draw2();
+  }, split2 = function(g, ds) {
+    const S = g[1] - g[0];
+    if (ds.length < 2 || !SIZES.includes(S)) return "";
+    const one = place(q.ts, g[0], S);
+    return one.ok ? "" : '<li class="why"><b>Why not one '.concat(A(S), "?</b><br>").concat(one.why, "</li>");
+  }, move2 = function(n) {
+    const t = q.notes[0], a = spots(q.ts, t.d), i = a.indexOf(t.p) + n;
+    if (i < 0 || i >= a.length) return say("The note is already at the ".concat(n < 0 ? "start" : "end", " of the bar."));
+    t.p = a[i];
+    put = [];
+    res = null;
+    msg = "";
+    counted = false;
+    draw2();
+  }, fresh2 = function() {
+    if (free()) return freshF2();
+    q = make(set);
+    put = [];
+    res = null;
+    msg = "";
+    counted = false;
+    draw2();
+  };
+  var note = note2, draw = draw2, chrome = chrome2, drawF = drawF2, addF = addF2, checkF = checkF2, showF = showF2, freshF = freshF2, split = split2, move = move2, fresh = fresh2;
+  const $ = (i) => document.getElementById(i);
+  let set = "Freestyle", q = { ts: "4/4", notes: [{ p: 4, d: 8 }] }, put = [], res = null, msg = "", right = 0, total = 0, counted = false;
+  try {
+    const s = localStorage.getItem("rest-mode");
+    if (SETS[s] || s === "Freestyle" || s === "Grouping") set = s;
+  } catch {
+  }
+  const dot = '<circle cx="13" cy="-4" r="2.2"/>';
+  const hook = (y) => '<circle cx="-4" cy="'.concat(y, '" r="3"/><path d="M-5 ').concat(y + 2, "Q2 ").concat(y + 5, " 6 ").concat(y - 3, '" fill="none" stroke="currentColor" stroke-width="1.6"/>');
+  const R = {
+    16: '<path d="M-8-10h16v5h-16z"/><path d="M-12-10h24" stroke="currentColor"/>',
+    8: '<path d="M-7-5h14v5h-14z"/><path d="M-11 0h22" stroke="currentColor"/>',
+    4: '<path d="M-4-17 5-6C0-1 0 2 7 10-1 7-4 11 2 18-8 13-8 4 1 6L-5-3C0-8 0-11-4-17z"/>',
+    2: hook(-5) + '<path d="M6-8 0 11" stroke="currentColor" stroke-width="1.8"/>',
+    1: hook(-5) + '<g transform="translate(-3 10)">'.concat(hook(-5), '</g><path d="M6-8-2 20" stroke="currentColor" stroke-width="1.8"/>')
+  };
+  R[12] = R[8] + dot;
+  R[6] = R[4] + dot;
+  const flag = (y) => '<path d="M5 '.concat(y, 'c1 8 10 9 6 20 1-8-3-10-6-12z"/>');
+  const full = (g, i) => {
+    var _a2;
+    return sum(put[i] || []) >= (whole(q, g) && ((_a2 = put[i]) == null ? void 0 : _a2[0]) === 16 ? 16 : g[1] - g[0]);
+  };
+  const cur = () => gaps(q).findIndex((g, i) => !full(g, i));
+  const snap = () => {
+    var _a2, _b2, _c2;
+    (_c2 = (_b2 = (_a2 = window.claude) == null ? void 0 : _a2.hot) == null ? void 0 : _b2.snapshot) == null ? void 0 : _c2.call(_b2, () => ({ set, q, put, right, total, counted, fts, it, bm, kind }));
+  };
+  const MODES = [["Build", ["Freestyle", "Grouping"]], ["Fill in rests", Object.keys(SETS)]];
+  let fts = "4/4", it = [], bm = [], fr = null, kind = "n";
+  const free = () => set === "Freestyle" || set === "Grouping";
+  const beamPairs = () => it.map((x, i) => i).filter((i) => beamable(it[i]) && beamable(it[i + 1]));
+  const fend = () => sum(it.map((x) => x.d));
+  $("left").onclick = () => move2(-1);
+  $("right").onclick = () => move2(1);
+  const say = (t) => {
+    msg = "<p>".concat(t, "</p>");
+    draw2();
+  };
+  $("keys").onclick = (e) => {
+    var _a2;
+    const b = e.target.closest("button");
+    if (!b) return;
+    const d = +b.dataset.d;
+    if (free()) return addF2(d);
+    const G = gaps(q), i = cur();
+    if (i < 0) return res ? 0 : say("The bar is already full. Press Check, or Undo to change a rest.");
+    res = null;
+    msg = "";
+    const g = G[i], used = sum(put[i] || []), left = g[1] - g[0] - used;
+    if (d === 16) {
+      if (!whole(q, g)) return say("A semibreve rest won’t go here. In these time signatures it stands for a completely silent bar, and this bar has notes.");
+      if (used) return say("A semibreve rest fills the whole bar by itself. Press Clear first.");
+    } else if (d > left) return say("A ".concat(A(d), " is too long for this gap. It would run ").concat(g[1] === len(q) ? "past the end of the bar" : "into the next note", "."));
+    ((_a2 = put[i]) != null ? _a2 : put[i] = []).push(d);
+    draw2();
+  };
+  $("undo").onclick = () => {
+    var _a2;
+    if (free()) {
+      it.pop();
+      bm.length = it.length;
+      if (it.length) bm[it.length - 1] = false;
+      fr = null;
+      msg = "";
+      return draw2();
+    }
+    res = null;
+    msg = "";
+    for (let i = put.length - 1; i >= 0; i--) if ((_a2 = put[i]) == null ? void 0 : _a2.length) {
+      put[i].pop();
+      break;
+    }
+    draw2();
+  };
+  $("clear").onclick = () => {
+    if (free()) {
+      if (set === "Freestyle") it = [];
+      bm = [];
+      fr = null;
+      msg = "";
+      return draw2();
+    }
+    put = [];
+    res = null;
+    msg = "";
+    draw2();
+  };
+  $("check").onclick = () => {
+    if (free()) return checkF2();
+    const c = cur();
+    if (c >= 0) {
+      const p = gaps(q)[c][0] + sum(put[c] || []);
+      return say("The bar isn’t full yet. There is still silence from ".concat(word(q.ts), " ").concat(at(q.ts, p).i + 1, "."));
+    }
+    msg = "";
+    res = gaps(q).map((g, i) => judge(q, g, put[i]));
+    if (!counted) {
+      counted = true;
+      total++;
+      if (res.flat().every((r) => r.ok)) right++;
+    }
+    draw2();
+  };
+  $("show").onclick = () => {
+    if (free()) return showF2();
+    counted = true;
+    put = gaps(q).map((g) => solve(q, g));
+    res = gaps(q).map((g, i) => judge(q, g, put[i]));
+    msg = "The answer";
+    draw2();
+  };
+  $("next").onclick = fresh2;
+  $("beats").onchange = draw2;
+  $("mode").innerHTML = MODES.map(([l, a]) => '<optgroup label="'.concat(l, '">').concat(a.map((m) => "<option>".concat(m, "</option>")).join(""), "</optgroup>")).join("");
+  $("fts").innerHTML = Object.keys(TS).map((t) => "<option>".concat(t, "</option>")).join("");
+  $("mode").onchange = (e) => {
+    set = e.target.value;
+    try {
+      localStorage.setItem("rest-mode", set);
+    } catch {
+    }
+    if (set === "Freestyle") fts = "4/4";
+    fresh2();
+  };
+  $("fts").onchange = (e) => {
+    fts = e.target.value;
+    fresh2();
+  };
+  $("kn").onclick = () => {
+    kind = "n";
+    draw2();
+  };
+  $("kr").onclick = () => {
+    kind = "r";
+    draw2();
+  };
+  $("beamrow").onclick = (e) => {
+    const i = e.target.dataset.b;
+    if (i === void 0) return;
+    bm[i] = !bm[i];
+    fr = null;
+    msg = "";
+    draw2();
+    $("b" + i).focus();
+  };
+  const start = (d) => {
+    if ((d == null ? void 0 : d.q) && TS[d.q.ts]) {
+      ({ set, q, put, right, total, counted } = d);
+      if (d.it) {
+        it = d.it;
+        bm = d.bm;
+        fts = d.fts;
+        kind = d.kind;
+      }
+    } else if (set === "Grouping") return freshF2();
+    else if (!free() && !SETS[set].includes(q.ts)) q = make(set);
+    draw2();
+  };
+  draw2();
+  ((_b = (_a = window.claude) == null ? void 0 : _a.hot) == null ? void 0 : _b.ready) ? window.claude.hot.ready(start) : start((_d = (_c = window.claude) == null ? void 0 : _c.hot) == null ? void 0 : _d.data);
+}
+</script></body></html>
