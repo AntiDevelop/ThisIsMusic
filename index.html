@@ -25,7 +25,7 @@ button{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 </head><body>
 <style>
 header{padding-block:18px 14px}
-body.death header{background:var(--ink);color:var(--bg);margin-bottom:14px}header h1{font-size:clamp(24px,6vw,32px)}
+header h1{font-size:clamp(24px,6vw,32px)}
 #theme{flex:1 1 100%}#theme summary{color:inherit;width:max-content;max-width:100%}
 #theme .modes{align-items:center;color:var(--ink);margin-bottom:8px}
 #tints button{display:flex;align-items:center;gap:8px}#tints i{width:18px;height:18px;border-radius:50%;background:var(--felt);border:1px solid var(--line)}
@@ -82,7 +82,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div class="acts" id="mv"><button id="left">← Move note</button><button id="right">Move note →</button></div>
 <div class="keys" id="keys" role="group" aria-label="Rests to place"></div>
 <div class="acts"><button id="check">Check</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="show">Show answer</button><button id="next">Next bar</button></div>
-<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 16</span></div>
+<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 17</span></div>
 <div id="out" aria-live="polite"></div>
 <section class="compare" id="beat"><h2>What is a beat?</h2>
 <p>A beat is the steady pulse you tap your foot to. Notes can be faster or slower than the beat, but the taps stay even. (5/8 and 7/8 are the exception: they mix short and long taps.) The time signature tells you how long each beat is.</p>
@@ -725,8 +725,6 @@ function judgeChallenge(ch, it) {
     const F = set === "Freestyle", G = set === "Grouping", C = F && lev() > 0;
     $("level").innerHTML = LEVELS.map((n, i) => i || F ? '<option value="'.concat(i, '">').concat(n, "</option>") : "").join("");
     $("level").value = lev();
-    document.body.classList.toggle("death", lev() === 6);
-    tintBar();
     $("guide").hidden = lev() >= 5;
     $("beatnow").textContent = barLine(free() ? fts : q.ts);
     if (!free()) restSet = set;
