@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Rests and grouping trainer</title>
-<meta name="claude:search" content="Music theory practice for rests and beaming in the style of ABRSM Grade 5. Fill silent gaps with rests, beam a bar by tapping the first and last note of each group, or build your own bar. Every answer is explained. Five levels from very easy to extreme, which uses exam-style bars with clefs, pitches and printed rests, in simple, compound and irregular time. Red felt and white piano key look; also a rhythm quiz or rest grouping exercise.">
+<meta name="claude:search" content="Music theory practice for rests and beaming in the style of ABRSM Grade 5. Fill silent gaps with rests, beam a bar by tapping the first and last note of each group, or build your own bar. Every answer is explained. Six levels: very easy to Extreme, with exam-style bars, then Death, where every question is an exception to the rules, in simple, compound and irregular time. Red felt and white piano key look; also a rhythm quiz or rest grouping exercise.">
 <meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -17,7 +17,7 @@ button{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 </style></head><body>
 <style>
 header{background:var(--felt);color:#fff;padding-block:18px 96px}
-header h1{font-size:clamp(28px,7vw,40px)}
+body.death header{background:#1a1516}header h1{font-size:clamp(28px,7vw,40px)}
 header .w{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:baseline}
 .sheet{margin-top:-80px}
 .paper{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;box-shadow:0 6px 18px #0003}
@@ -47,7 +47,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #check,#next{background:var(--felt);color:#fff;border-color:var(--felt)}
 #check,#mv button{flex:1 1 120px}
-.why{background:var(--bg);border-radius:6px;padding:10px 12px}
+.why{background:var(--bg);border-radius:6px;padding:10px 12px;margin-top:10px}
 #fs{align-items:center}#fs .modes{margin:0}
 .foot{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:8px 0}.tog{display:flex;align-items:center;gap:8px;min-height:44px}
 .tog input{width:20px;height:20px;accent-color:#9c1830}
@@ -104,7 +104,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div><dt>One rest per silent beat</dt><dd>In 4/4 and 12/8, two beats can share a rest if they are beats 1–2 or 3–4.</dd></div>
 <div><dt>Compound beats</dt><dd>Silence at the start takes a crotchet rest. Silence at the end takes two quaver rests.</dd></div>
 <div><dt>Fewest rests</dt><dd>Join rests whenever the joined rest still shows the beats.</dd></div>
-<div><dt>Empty bar</dt><dd>One semibreve rest, in every time signature here.</dd></div>
+<div><dt>Empty bar</dt><dd>One semibreve rest in every time signature except 4/2, which takes a breve rest.</dd></div>
 <div><dt>Beaming</dt><dd>Join short notes in the same beat. In 4/4, never beam from beat 2 into beat 3.</dd></div>
 <div><dt>Plain quavers</dt><dd>They may share a longer beam: half a bar in 4/4, or a whole bar in 2/4 and 3/4.</dd></div>
 <div><dt>Irregular time</dt><dd>Treat each group of 2 or 3 quavers as one beat, and don't cross between groups.</dd></div>
@@ -115,6 +115,8 @@ var _a, _b, _c, _d;
 const TS = { "2/4": [4, 4], "3/4": [4, 4, 4], "4/4": [4, 4, 4, 4], "6/8": [6, 6], "9/8": [6, 6, 6], "12/8": [6, 6, 6, 6], "5/8 (2+3)": [4, 6], "5/8 (3+2)": [6, 4], "7/8 (2+2+3)": [4, 4, 6] };
 const SETS = { "Note position": Object.keys(TS), Mixed: Object.keys(TS), Simple: ["2/4", "3/4", "4/4"], Compound: ["6/8", "9/8", "12/8"], Irregular: ["5/8 (2+3)", "5/8 (3+2)", "7/8 (2+2+3)"] };
 const NAME = { 16: "Semibreve", 12: "Dotted minim", 8: "Minim", 6: "Dotted crotchet", 4: "Crotchet", 3: "Dotted quaver", 2: "Quaver", 1: "Semiquaver" };
+Object.defineProperty(TS, "4/2", { value: [8, 8, 8, 8] });
+NAME[32] = "Breve";
 const SIZES = [12, 8, 6, 4, 2, 1];
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const len = (q) => sum(TS[q.ts]);
@@ -164,7 +166,10 @@ function place(ts, p, d) {
   return { ok: 1, why: "It fills ".concat(w, " ").concat(n, " up to its next quaver division or the next sound.") };
 }
 function judge(q, g, ds) {
-  if (whole(q, g)) return ds.map((d) => d === 16 ? { ok: 1, why: "The whole bar is silent, so it takes one semibreve rest in this time signature." } : { ok: 0, why: "The whole bar is silent. Use one semibreve rest instead of separate rests." });
+  if (whole(q, g)) {
+    const want = solve(q, g)[0], big = q.ts === "4/2";
+    return ds.map((d) => d === want ? { ok: 1, why: big ? "The whole bar is silent. 4/2 is the one time signature where an empty bar takes a breve rest." : "The whole bar is silent, so it takes one semibreve rest in this time signature." } : { ok: 0, why: big ? "The whole bar is silent, but a 4/2 bar lasts 4 minims. It takes one breve rest, not a semibreve rest." : "The whole bar is silent. Use one semibreve rest, which stands for an empty bar here." });
+  }
   let p = g[0];
   const ps = ds.map((d) => {
     const x = p;
@@ -183,7 +188,7 @@ function judge(q, g, ds) {
   return r;
 }
 function solve(q, g) {
-  if (whole(q, g)) return [16];
+  if (whole(q, g)) return [q.ts === "4/2" ? 32 : 16];
   const r = [];
   let p = g[0];
   while (p < g[1]) {
@@ -208,6 +213,7 @@ function levelTS(set, l) {
   return l === 1 ? SETS.Simple : l === 2 ? SETS.Simple.concat("6/8") : l === 3 ? SETS.Simple.concat(SETS.Compound) : all;
 }
 function make(set, l = 3) {
+  if (l === 6) return deathRests(set);
   if (l === 5) return examRests(pick(levelTS(set, l)));
   for (; ; ) {
     const ts = pick(levelTS(set, l)), G = TS[ts], one = set === "Note position", q = { ts, notes: [] }, big = ts === "4/4" || ts === "3/4";
@@ -299,6 +305,7 @@ const cap = (s) => s[0].toUpperCase() + s.slice(1);
 function barLine(ts) {
   const G = TS[ts], n = G.length;
   if (word(ts) === "group") return ts.split(" ")[0] + " has " + sum(G) / 2 + " quavers, split into " + n + " groups: " + G.map((g) => g / 2).join(" + ") + ".";
+  if (G[0] === 8) return ts + " has " + n + " beats. Each one is a minim.";
   if (G[0] === 6) return ts + " has " + n + " beats. Each one is a dotted crotchet, worth 3 quavers.";
   return ts + " has " + n + " crotchet beats." + (n === 4 ? " Its two halves are beats 1–2 and beats 3–4." : "");
 }
@@ -439,7 +446,139 @@ function makeLook() {
   }
   return { c: pick(["t", "t", "b"]), k: pick([-4, -3, -2, -1, 0, 1, 2, 3, 4]), s };
 }
+// ---- Death level: every question is an exception, or a trap where an exception seems to apply but doesn't
+// A shape lists each beat's values in semiquavers; minus means silence
+function shape(ts, beats) {
+  const notes = [];
+  let p = 0;
+  [].concat(...beats).forEach((d) => {
+    if (d > 0) notes.push({ p, d });
+    p += Math.abs(d);
+  });
+  return { ts, notes };
+}
+const playBeat = (g) => fillBeat(g, 5).map((x) => x.d);
+const silentBeats = (ts, list) => shape(ts, TS[ts].map((g, i) => list.includes(i) ? [-g] : playBeat(g)));
+const COMP = ["6/8", "9/8", "12/8"], SIMP = ["2/4", "3/4", "4/4"], IRR = ["5/8 (2+3)", "5/8 (3+2)", "7/8 (2+2+3)"];
+const DEATH_RESTS = [
+  { n: "the empty bar", w: "A semibreve rest means “this whole bar is silent”, even when the bar isn’t worth a semibreve. The only exception to that exception is 4/2, where an empty bar takes a breve rest.", f: () => ({ ts: Math.random() < 0.45 ? "4/2" : pick(Object.keys(TS)), notes: [] }) },
+  { n: "3/4 has no halves", w: "Two silent beats in 3/4 take two crotchet rests, never a minim rest. In 4/4 a minim rest works because it fills half the bar. A 3/4 bar has no half that starts on a beat.", f: () => silentBeats("3/4", pick([[0, 1], [1, 2]])) },
+  { n: "9/8 has no halves", w: "Two silent beats in 9/8 take two dotted crotchet rests, never a dotted minim rest. The dotted minim rest only works in 12/8, where it fills half the bar.", f: () => silentBeats("9/8", pick([[0, 1], [1, 2]])) },
+  { n: "the middle of the bar", w: "Beats 2 and 3 can never share a rest, because that hides the middle of the bar. Beats 1–2 or 3–4 can share one, even though the silence is just as long.", f: () => silentBeats(pick(["4/4", "12/8"]), [1, 2]) },
+  { n: "two beats may share a rest", w: "Normally each silent beat gets its own rest. In 4/4 and 12/8, beats 1–2 or 3–4 are the exception: one rest fills that half of the bar.", f: () => silentBeats(pick(["4/4", "12/8"]), pick([[0, 1], [2, 3]])) },
+  { n: "three silent beats", w: "Three beats never take one rest here. Use the shared rest for the half that is completely silent, and a one-beat rest for the beat left over. The order changes with where the silence starts.", f: () => silentBeats(pick(["4/4", "12/8"]), pick([[0, 1, 2], [1, 2, 3]])) },
+  { n: "same silence, two answers", w: "Two silent quavers at the start of a 3-quaver beat take one crotchet rest. At the end of the beat, they take two quaver rests.", f: () => {
+    const ts = pick(COMP), b = TS[ts].map(() => playBeat(6)), i = Math.floor(Math.random() * (b.length - 1));
+    b[i] = [-4, 2];
+    b[i + 1] = [2, -4];
+    return shape(ts, b);
+  } },
+  { n: "the hidden half-beat", w: "Two silent semiquavers take one quaver rest only when they fill one quaver exactly. If they sit across the half-beat, they take two semiquaver rests.", f: () => {
+    const ts = pick(SIMP), b = TS[ts].map(() => playBeat(4)), i = Math.floor(Math.random() * (b.length - 1)), s = Math.random() < 0.5;
+    b[i] = s ? [1, -2, 1] : [1, 1, -2];
+    b[i + 1] = s ? [1, 1, -2] : [1, -2, 1];
+    return shape(ts, b);
+  } },
+  { n: "the mirror", w: "Three silent semiquavers flip with their position. Before a note: quaver rest, then semiquaver rest. After a note: semiquaver rest, then quaver rest.", f: () => {
+    const ts = pick(SIMP), b = TS[ts].map(() => playBeat(4)), i = Math.floor(Math.random() * (b.length - 1));
+    b[i] = [-3, 1];
+    b[i + 1] = [1, -3];
+    return shape(ts, b);
+  } },
+  { n: "6/8 and 3/4 twins", w: "These exact notes exist in both 6/8 and 3/4, with the same silence. Only the beats differ: 3 quavers each in 6/8, 2 quavers each in 3/4. So the rests differ too.", f: () => shape(pick(["6/8", "3/4"]), [pick([[2, -7, 1, 2], [2, -8, 2], [1, 1, -8, 2]])]) },
+  { n: "uneven groups", w: "The silence lasts a crotchet, but it sits across two groups. In 5/8 and 7/8 no rest may cross from one group to the next, so it splits into two quaver rests.", f: () => {
+    const ts = pick(IRR), b = TS[ts].map((g) => playBeat(g)), i = Math.floor(Math.random() * (b.length - 1));
+    b[i] = TS[ts][i] === 4 ? [2, -2] : [2, 2, -2];
+    b[i + 1] = TS[ts][i + 1] === 4 ? [-2, 2] : pick([[-2, 2, 2], [-2, 4]]);
+    return shape(ts, b);
+  } },
+  { n: "7/8 never shares", w: "The two groups of 2 look like half of a 4/4 bar, but 7/8 has no halves. Each silent group takes its own crotchet rest, not one minim rest.", f: () => silentBeats("7/8 (2+2+3)", [0, 1]) }
+];
+const MIX = [[1, 1, 1, 1], [2, 1, 1], [1, 1, 2], [3, 1]];
+const DEATH_GROUPS = [
+  { n: "four plain quavers", w: "Normally each beat gets its own beam. Four plain quavers in beats 1–2 or 3–4 are the exception and may share one. The other half has semiquavers or dotted quavers, so it stays 1 + 1.", f: () => {
+    const q4 = [[2, 2], [2, 2]], m = [pick(MIX), pick(MIX)];
+    return ["4/4", Math.random() < 0.5 ? q4.concat(m) : m.concat(q4)];
+  } },
+  { n: "one beam for the whole bar", w: "A 2/4 or 3/4 bar made only of plain quavers may use one single beam. It crosses every beat, and it’s allowed because all the notes are equal.", f: () => {
+    const ts = pick(["2/4", "3/4"]);
+    return [ts, TS[ts].map(() => [2, 2])];
+  } },
+  { n: "the wall in the middle", w: "Plain quavers may share a beam across beats in 4/4, but never from beat 2 into beat 3. The middle of the bar must always show.", f: () => ["4/4", pick([[[4], [2, 2], [2, 2], [4]], [[2, 2], [2, 2], [2, 2], [2, 2]], [[-4], [2, 2], [2, 2], [4]]])] },
+  { n: "compound time ignores it", w: "Plain quavers may share a beam across beats only in 2/4, 3/4 and 4/4. In 6/8, 9/8 and 12/8, even equal quavers get a new beam on every beat.", f: () => {
+    const ts = pick(COMP);
+    return [ts, TS[ts].map(() => [2, 2, 2])];
+  } },
+  { n: "uneven groups ignore it", w: "The notes are all plain quavers, but 5/8 and 7/8 have uneven groups. Each group keeps its own beam so you can see the 2s and the 3.", f: () => {
+    const ts = pick(IRR);
+    return [ts, TS[ts].map((g) => Array(g / 2).fill(2))];
+  } },
+  { n: "semiquavers cancel it", w: "It looks like the four-quaver exception, but one of the beats has semiquavers. That cancels the exception, so each beat gets its own beam.", f: () => {
+    const h = () => {
+      const a = [[2, 2], pick([[2, 1, 1], [1, 1, 2]])];
+      return Math.random() < 0.5 ? a : a.reverse();
+    };
+    return ["4/4", h().concat(Math.random() < 0.5 ? h() : [[4], [4]])];
+  } },
+  { n: "the off-beat quaver", w: "The quaver in semiquaver–quaver–semiquaver starts off the beat and crosses the half-beat. A rest there would have to split, but the notes still share one beam, because they’re all in one beat.", f: () => {
+    const ts = pick(SIMP), b = TS[ts].map(() => pick([[1, 2, 1], [1, 2, 1], [1, 1, 2], [4]]));
+    b[Math.floor(Math.random() * b.length)] = [1, 2, 1];
+    return [ts, b];
+  } },
+  { n: "a rest breaks the beat", w: "Notes in one beat normally share a beam. Here a rest sits between them, so the beam stops, even though the beat hasn’t finished.", f: () => {
+    const ts = pick(COMP), S = [[1, 1, 1, -1, 2], [2, 1, -1, 1, 1], [1, -1, 2, 2], [1, 1, -1, 1, 2]];
+    return [ts, TS[ts].map((g, i) => i ? pick(S.concat([[-2, 1, 1, 2]])) : pick(S))];
+  } },
+  { n: "6/8 and 3/4 twins", w: "These exact notes fit both 6/8 and 3/4. In 6/8 the beams show 2 beats, and in 3/4 they show 3. The time signature is the only clue.", f: () => {
+    const x = pick([[1, 1, 2, 2, 2, 1, 1, 2], [2, 1, 1, 2, 2, 1, 1, 2]]);
+    return [pick(["6/8", "3/4"]), [x]];
+  } }
+];
+function deathRests(set) {
+  const ok = levelTS(set, 6), any = ok.length > 4;
+  for (; ; ) {
+    const e = pick(DEATH_RESTS), q = e.f();
+    if (q.ts === "4/2" ? !any : !ok.includes(q.ts)) continue;
+    return { ts: q.ts, notes: q.notes, ex: { n: e.n, w: e.w } };
+  }
+}
+function deathGroup() {
+  const e = pick(DEATH_GROUPS), [ts, b] = e.f();
+  return { ts, it: [].concat(...b).map((d) => d < 0 ? { d: -d, r: 1 } : { d }), ex: { n: e.n, w: e.w } };
+}
+// Beam by beat, then join beats wherever the rules allow it
+function fewestBeams(ts, it) {
+  const bm = autoBeam(ts, it);
+  for (let i = 0; i + 1 < it.length; i++) {
+    if (bm[i] || !beamable(it[i]) || !beamable(it[i + 1])) continue;
+    bm[i] = true;
+    if (!judgeBeams(ts, it, bm).every((r) => r.ok)) bm[i] = false;
+  }
+  return bm;
+}
+function deathChallenge(ts) {
+  for (; ; ) {
+    let g;
+    if (Math.random() < 0.5) g = deathGroup();
+    else {
+      const q = deathRests("Mixed");
+      if (!q.notes.length) continue;
+      const all = q.notes.slice();
+      gaps(q).forEach((x) => {
+        let s = x[0];
+        solve(q, x).forEach((d) => {
+          all.push({ p: s, d, r: 1 });
+          s += d;
+        });
+      });
+      g = { ts: q.ts, ex: q.ex, it: all.sort((a, b) => a.p - b.p).map((x) => x.r ? { d: x.d, r: 1 } : { d: x.d }) };
+    }
+    if (g.ts === ts) return { ts, it: g.it, need: tally(g.it), exact: true, ex: g.ex };
+  }
+}
+const exBox = (e) => e ? '<div class="why"><b>The exception: ' + e.n + "</b><br>" + e.w + "</div>" : "";
 function makeGroup(l = 4) {
+  if (l === 6) return deathGroup();
   if (l === 5) for (; ; ) {
     const ts = pick(levelTS("All", l)), it = examRhythm(ts).all.map((x) => x.r ? { d: x.d, r: 1 } : { d: x.d });
     if (it.length <= 16 && it.filter((x) => x.r).length > 1 && autoBeam(ts, it).filter(Boolean).length >= Math.max(2, Math.floor(sum(TS[ts]) / 4))) return { ts, it };
@@ -460,6 +599,7 @@ function tally(it) {
   return c;
 }
 function makeChallenge(ts, l) {
+  if (l === 6) return deathChallenge(ts);
   for (; ; ) {
     const notes = [];
     let p = 0;
@@ -530,20 +670,20 @@ function judgeChallenge(ch, it) {
       });
       if (!full(g, i)) h += '<rect x="'.concat(X(p) + 1, '" y="54" width="').concat((g[1] - p) * u - 2, '" height="52" rx="4" fill="none" stroke="').concat(i === c ? "var(--felt)" : "var(--line)", '" stroke-width="2" stroke-dasharray="5 4"/>');
     });
-    if (lev() === 5) h = engraveRests();
+    if (lev() >= 5) h = engraveRests();
     $("bar").innerHTML = h;
-    $("ask").textContent = q.ts.replace(/\+/g, " + ") + (lev() === 5 ? ": add the correct rest or rests at " + (G.length > 1 ? "each place" : "the place") + " marked *" + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : ": fill the silence with rests");
+    $("ask").textContent = q.ts.replace(/\+/g, " + ") + (lev() >= 5 ? ": add the correct rest or rests at " + (G.length > 1 ? "each place" : "the place") + " marked *" + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : ": fill the silence with rests");
     let o = msg || "<p>Tap a rest to put it at the start of the dashed box. Press Check when the bar is full.</p>";
     if (res) {
       let k = 0;
       const f = res.flat(), good = f.every((r) => r.ok);
-      o = "<h2>".concat(msg || (good ? "Correct" : "Not yet"), "</h2><ol>") + G.map((g, i) => {
+      o = "<h2>".concat(msg || (good ? "Correct" : "Not yet"), "</h2>" + exBox(q.ex) + "<ol>") + G.map((g, i) => {
         let p = g[0];
         return put[i].map((d, j) => {
           k++;
-          const r = res[i][j], w = d === 16 ? "whole bar" : span(q.ts, p, d);
+          const r = res[i][j], w = d >= 16 ? "whole bar" : span(q.ts, p, d);
           p += d;
-          return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(k, ". ").concat(NAME[d], " rest, ").concat(w, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(d === 16 ? r.why : r.ok ? cap(reach(q.ts, p - d, d)) + ". " + r.why + " " + subWhy(q.ts, p - d, d, true) : j && res[i][j - 1].why === r.why ? cap(reach(q.ts, p - d, d)) + ". Same reason as the rest before it." : steps3(q.ts, p - d, d, "This rest", r.why), "</li>");
+          return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(k, ". ").concat(NAME[d], " rest, ").concat(w, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(d >= 16 ? r.why : r.ok ? cap(reach(q.ts, p - d, d)) + ". " + r.why + " " + subWhy(q.ts, p - d, d, true) : j && res[i][j - 1].why === r.why ? cap(reach(q.ts, p - d, d)) + ". Same reason as the rest before it." : steps3(q.ts, p - d, d, "This rest", r.why), "</li>");
         }).join("") + (good ? split2(g, put[i]) : "");
       }).join("") + "</ol>" + (good ? "" : "<p>Use Undo or Clear, then try again.</p>") + (whole(q, G[0]) ? "" : barPlan(q.ts, q.notes.concat(...G.map((g, i) => {
         let p = g[0];
@@ -556,13 +696,14 @@ function judgeChallenge(ch, it) {
     const F = set === "Freestyle", G = set === "Grouping", C = F && lev() > 0;
     $("level").innerHTML = LEVELS.map((n, i) => i || F ? '<option value="'.concat(i, '">').concat(n, "</option>") : "").join("");
     $("level").value = lev();
-    $("guide").hidden = lev() === 5;
+    document.body.classList.toggle("death", lev() === 6);
+    $("guide").hidden = lev() >= 5;
     $("beatnow").textContent = barLine(free() ? fts : q.ts);
     if (!free()) restSet = set;
     $("mode").value = restSet;
     $("rw").hidden = free();
     ["Rests", "Grouping", "Freestyle"].forEach((t) => $("t-" + t).setAttribute("aria-pressed", t === (free() ? set : "Rests")));
-    $("mv").hidden = set !== "Note position" || lev() === 5;
+    $("mv").hidden = set !== "Note position" || lev() >= 5;
     $("fs").hidden = !F;
     $("fts").value = fts;
     $("keys").hidden = G;
@@ -572,10 +713,10 @@ function judgeChallenge(ch, it) {
     $("show").textContent = F && !C ? "Show beams" : "Show answer";
     $("kn").setAttribute("aria-pressed", kind === "n");
     $("kr").setAttribute("aria-pressed", kind === "r");
-    const k = F && kind === "n" ? "n" : "r";
+    const breve = !free() && lev() === 6, k = F && kind === "n" ? "n" : breve ? "b" : "r";
     if ($("keys").dataset.k !== k) {
       $("keys").dataset.k = k;
-      $("keys").innerHTML = (k === "n" ? [16, 12, 8, 6, 4, 3, 2, 1] : [16, ...SIZES]).map((d) => '<button data-d="'.concat(d, '"><svg viewBox="').concat(k === "n" ? "-20 -33 40 46" : "-20 -22 40 46", '" fill="currentColor" aria-hidden="true">').concat(k === "n" ? note2(d) : R[d], "</svg>").concat(NAME[d], "</button>")).join("");
+      $("keys").innerHTML = (k === "n" ? [16, 12, 8, 6, 4, 3, 2, 1] : breve ? [32, 16, ...SIZES] : [16, ...SIZES]).map((d) => '<button data-d="'.concat(d, '"><svg viewBox="').concat(k === "n" ? "-20 -33 40 46" : "-20 -22 40 46", '" fill="currentColor" aria-hidden="true">').concat(k === "n" ? note2(d) : R[d], "</svg>").concat(NAME[d], "</button>")).join("");
     }
     $("score").textContent = F && !C ? "Freestyle isn’t scored without a challenge" : total ? "".concat(right, " of ").concat(total, " right on the first check") : "No answers checked yet";
     $("beambox").hidden = !free() || !beamPairs().length;
@@ -622,9 +763,9 @@ function judgeChallenge(ch, it) {
       }
     });
     if (end < L) h += '<rect x="'.concat(X(end) + 1, '" y="54" width="').concat((L - end) * u - 2, '" height="52" rx="4" fill="none" stroke="var(--felt)" stroke-width="2" stroke-dasharray="5 4"/>');
-    if (lev() === 5) h = engraveFree(col, runs);
+    if (lev() >= 5) h = engraveFree(col, runs);
     $("bar").innerHTML = h;
-    $("ask").textContent = set === "Grouping" ? "".concat(fts.replace(/\+/g, " + "), ": beam these notes correctly") + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : "".concat(fts.replace(/\+/g, " + "), ": ").concat(ch ? "".concat(ch.exact ? "use exactly" : "use at least", " ").concat(listOf(Object.keys(ch.need).map((k) => say1(k, ch.need[k])))) : "build your own bar") + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "");
+    $("ask").textContent = set === "Grouping" ? "".concat(fts.replace(/\+/g, " + "), lev() === 6 ? ": use the fewest beams the rules allow" : ": beam these notes correctly") + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : "".concat(fts.replace(/\+/g, " + "), ": ").concat(ch ? "".concat(ch.exact ? "use exactly" : "use at least", " ").concat(listOf(Object.keys(ch.need).map((k) => say1(k, ch.need[k])))) : "build your own bar") + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "");
     let o = msg || (set === "Grouping" ? "<p>Tap the first note of a group, then the last one. Everything between them is beamed together. Tap the same note twice to separate it.</p>" : "<p>Add notes and rests until the bar is full. To beam short notes, tap the first one, then the last one.</p>");
     if (fr) {
       const wrong = fr.filter((r) => !r.ok), ok = !wrong.length, li = (r) => {
@@ -632,7 +773,7 @@ function judgeChallenge(ch, it) {
         const one = r.a === r.z, t = one ? "".concat(r.a + 1, ". ").concat(NAME[it[r.a].w ? 16 : it[r.a].d], " ").concat(it[r.a].r ? "rest" : "note") : "Notes ".concat(r.a + 1, "–").concat(r.z + 1, ", ").concat(r.miss ? "not beamed" : "beamed");
         return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(t, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(it[r.a].w ? r.why : r.ok ? cap(reach(fts, P[r.a], P[r.z] + it[r.z].d - P[r.a])) + ". " + r.why + (one && it[r.a].r ? " " + subWhy(fts, P[r.a], it[r.a].d, true) : "") : steps3(fts, P[r.a], P[r.z] + it[r.z].d - P[r.a], one ? it[r.a].r ? "This rest" : "This note" : "These notes", r.why), "</li>");
       };
-      o = "<h2>".concat(msg || (ok ? "Correct" : "Not yet"), "</h2>") + (ok && !fr.length ? "<p>Every note shows the beats clearly, and nothing needs a beam.</p>" : "") + "<ol>".concat(wrong.concat(fr.filter((r) => r.ok)).map(li).join(""), "</ol>") + (it[0].w ? "" : barPlan(fts, it.map((x, i) => ({ p: P[i], d: x.d, r: x.r, n: i + 1 })), true));
+      o = "<h2>".concat(msg || (ok ? "Correct" : "Not yet"), "</h2>") + exBox(gex) + (ok && !fr.length ? "<p>Every note shows the beats clearly, and nothing needs a beam.</p>" : "") + "<ol>".concat(wrong.concat(fr.filter((r) => r.ok)).map(li).join(""), "</ol>") + (it[0].w ? "" : barPlan(fts, it.map((x, i) => ({ p: P[i], d: x.d, r: x.r, n: i + 1 })), true).replace(/ [1 +]+ is also right\./g, (s) => set === "Grouping" && lev() === 6 ? " This question wants the fewest beams, so use one." : s));
     }
     $("out").innerHTML = o;
     snap();
@@ -691,6 +832,9 @@ function judgeChallenge(ch, it) {
     const P = starts(it);
     msg = "";
     fr = [...it.map((x, i) => x.r ? null : { a: i, z: i, ...noteRule(fts, P[i], x.d) }).filter((r) => r && !r.ok), ...judgeRests(fts, it), ...judgeBeams(fts, it, bm)];
+    if (set === "Grouping" && lev() === 6) fewestBeams(fts, it).forEach((b, i) => {
+      if (b && !bm[i] && isStart(fts, P[i + 1])) fr.push({ a: i, z: i + 1, miss: 1, ok: 0, why: "All the notes here are plain quavers, so these beats may share a beam. Your beams are legal, but this question wants the fewest." });
+    });
     if (ch && set === "Freestyle") fr.unshift(judgeChallenge(ch, it));
     if ((set === "Grouping" || ch) && !counted) {
       counted = true;
@@ -708,7 +852,7 @@ function judgeChallenge(ch, it) {
       msg = "The answer";
       return draw2();
     }
-    bm = autoBeam(fts, it);
+    bm = set === "Grouping" && lev() === 6 ? fewestBeams(fts, it) : autoBeam(fts, it);
     counted = true;
     fr = null;
     if (fend() < sum(TS[fts])) return say("Beamed by beat so far. Fill the bar to check it all.");
@@ -719,14 +863,17 @@ function judgeChallenge(ch, it) {
     look = makeLook();
     sel = null;
     ch = null;
+    gex = null;
     if (set === "Freestyle" && lev()) {
       ch = makeChallenge(keep === true ? fts : pick(levelTS("All", lev())), lev());
       fts = ch.ts;
+      gex = ch.ex;
     }
     if (set === "Grouping") {
       const g = makeGroup(lev());
       fts = g.ts;
       it = g.it;
+      gex = g.ex;
     } else it = [];
     bm = [];
     fr = null;
@@ -803,7 +950,7 @@ function judgeChallenge(ch, it) {
       const w = WIDE[x.d];
       for (let i = 0; i < x.d; i++) u[x.p + i] = x.d === 1 ? w : i ? (w - 1.1) / (x.d - 1) : 1.1;
     });
-    const tot = sum(u), sc = Math.max(15, (348 - x0) / tot), W = Math.max(360, Math.ceil(x0 + tot * sc + 12)), X = (p) => x0 + sum(u.slice(0, p)) * sc, end = W - 8;
+    const tot = sum(u), sc = Math.max(items.some((x) => !x.placed) ? 15 : 0, (348 - x0) / tot), W = Math.max(360, Math.ceil(x0 + tot * sc + 12)), X = (p) => x0 + sum(u.slice(0, p)) * sc, end = W - 8;
     $("bar").setAttribute("viewBox", "0 0 " + W + " 155");
     $("bar").style.width = W / 3.6 + "%";
     $("bar").style.setProperty("--w", Math.min(1, W / 560));
@@ -847,7 +994,7 @@ function judgeChallenge(ch, it) {
     items.forEach((x, i) => {
       const g = sign[i], y = Y[i], open = x.d >= 8;
       let m;
-      if (x.r) m = R[x.w ? 16 : x.d];
+      if (x.r) m = R[x.w > 1 ? x.w : x.w ? 16 : x.d];
       else {
         m = '<ellipse rx="6" ry="4.4" transform="rotate(-20)" ' + (open ? 'fill="none" stroke="currentColor" stroke-width="2"' : "") + "/>";
         if (x.d < 16) m += '<path d="M' + 5.3 * g + " " + -1.5 * g + "V" + (edge[i] ? edge[i] - y : -32 * g) + '" stroke="currentColor" stroke-width="1.5"/>';
@@ -877,7 +1024,7 @@ function judgeChallenge(ch, it) {
       (put[i] || []).forEach((d, j) => {
         num++;
         const v = res && res[i] ? res[i][j] : null;
-        items.push({ p, d, r: 1, placed: 1, col: v ? v.ok ? "var(--ok)" : "var(--bad)" : "var(--felt)", num: v ? num : 0 });
+        items.push({ p, d, r: 1, w: d >= 16 ? d : 0, placed: 1, col: v ? v.ok ? "var(--ok)" : "var(--bad)" : "var(--felt)", num: v ? num : 0 });
         p += d;
       });
       if (p < g[1]) boxes.push({ a: p, z: g[1], cur: i === c });
@@ -911,6 +1058,7 @@ function judgeChallenge(ch, it) {
     2: hook(-5) + '<path d="M6-8 0 11" stroke="currentColor" stroke-width="1.8"/>',
     1: hook(-5) + '<g transform="translate(-3 10)">'.concat(hook(-5), '</g><path d="M6-8-2 20" stroke="currentColor" stroke-width="1.8"/>')
   };
+  R[32] = '<path d="M-6-10h12v10h-12z"/><path d="M-11-10h22M-11 0h22" stroke="currentColor"/>';
   R[12] = R[8] + dot;
   R[6] = R[4] + dot;
   const flag = (y) => '<path d="M5 '.concat(y, 'c1 8 10 9 6 20 1-8-3-10-6-12z"/>');
@@ -921,10 +1069,10 @@ function judgeChallenge(ch, it) {
   const cur = () => gaps(q).findIndex((g, i) => !full(g, i));
   const snap = () => {
     var _a2, _b2, _c2;
-    (_c2 = (_b2 = (_a2 = window.claude) == null ? void 0 : _a2.hot) == null ? void 0 : _b2.snapshot) == null ? void 0 : _c2.call(_b2, () => ({ set, q, put, right, total, counted, fts, it, bm, kind, ch, lv, look }));
+    (_c2 = (_b2 = (_a2 = window.claude) == null ? void 0 : _a2.hot) == null ? void 0 : _b2.snapshot) == null ? void 0 : _c2.call(_b2, () => ({ set, q, put, right, total, counted, fts, it, bm, kind, ch, lv, look, gex }));
   };
   const LABEL = { "Note position": "Where the note lands", Mixed: "Mixed bars" };
-  const LEVELS = ["No challenge", "Very easy", "Easy", "Medium", "Hard", "Extreme"];
+  const LEVELS = ["No challenge", "Very easy", "Easy", "Medium", "Hard", "Extreme", "Death"];
   let lv = { Rests: 3, Grouping: 3, Freestyle: 0 }, ch = null;
   try {
     const s = JSON.parse(localStorage.getItem("rest-levels"));
@@ -937,7 +1085,7 @@ function judgeChallenge(ch, it) {
   const guides = () => {
     $("beats").checked = lev() < 4;
   };
-  let restSet = "Note position", sel = null, xs = [];
+  let gex = null, restSet = "Note position", sel = null, xs = [];
   let fts = "4/4", it = [], bm = [], fr = null, kind = "n";
   const free = () => set === "Freestyle" || set === "Grouping";
   const beamPairs = () => it.map((x, i) => i).filter((i) => beamable(it[i]) && beamable(it[i + 1]));
@@ -959,9 +1107,9 @@ function judgeChallenge(ch, it) {
     res = null;
     msg = "";
     const g = G[i], used = sum(put[i] || []), left = g[1] - g[0] - used;
-    if (d === 16) {
-      if (!whole(q, g)) return say("A semibreve rest won’t go here. In these time signatures it stands for a completely silent bar, and this bar has notes.");
-      if (used) return say("A semibreve rest fills the whole bar by itself. Press Clear first.");
+    if (d >= 16) {
+      if (!whole(q, g)) return say(d === 32 ? "A breve rest won’t go here. It only fills an empty bar in 4/2." : "A semibreve rest won’t go here. In these time signatures it stands for a completely silent bar, and this bar has notes.");
+      if (used) return say("This rest fills the whole bar by itself. Press Clear first.");
     } else if (d > left) return say("A ".concat(A(d), " is too long for this gap. It would run ").concat(g[1] === len(q) ? "past the end of the bar" : "into the next note", "."));
     ((_a2 = put[i]) != null ? _a2 : put[i] = []).push(d);
     draw2();
@@ -1127,6 +1275,7 @@ function judgeChallenge(ch, it) {
         ch = d.ch || null;
         lv = d.lv || lv;
         look = d.look || look;
+        gex = d.gex || null;
       }
       guides();
     } else {
