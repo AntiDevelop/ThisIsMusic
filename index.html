@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Rests and grouping trainer</title>
-<meta name="claude:search" content="Interactive music theory practice for placing rests in a bar, in the style of ABRSM Grade 5. Fill silent gaps with rests, beam a bar by tapping the first and last note of each group, or build a bar freely from notes and rests and beam it, or beam a given bar. Tap rests to fill the silent gaps between notes on a staff, then check to see why each rest is right or wrong. A note can be moved along the bar to see when rests must split. Covers simple, compound and irregular time with endless questions. Red felt and white piano key look; also a rest grouping quiz or rhythm exercise.">
+<meta name="claude:search" content="Music theory practice for rests and beaming in the style of ABRSM Grade 5. Fill silent gaps with rests, beam a bar by tapping the first and last note of each group, or build your own bar. Every answer is explained. Five levels from very easy to extreme, in simple, compound and irregular time. Red felt and white piano key look; also a rhythm quiz or rest grouping exercise.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -27,7 +27,7 @@ header .w{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between
 .modes button{padding:4px 11px}
 .modes [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;max-width:100%}
-.roll{overflow-x:auto}#tabs button{flex:1 1 90px}#bar{touch-action:manipulation;-webkit-tap-highlight-color:transparent}summary{min-height:44px;line-height:44px;font-size:15px;color:var(--mute);cursor:pointer}#beamrow button{min-width:52px}
+.roll{overflow-x:auto}@media(min-width:800px){#bar{width:calc(var(--w,1)*100%)!important;margin:auto}}#tabs button{flex:1 1 90px}#bar{touch-action:manipulation;-webkit-tap-highlight-color:transparent}summary{min-height:44px;line-height:44px;font-size:15px;color:var(--mute);cursor:pointer}#beamrow button{min-width:52px}
 [hidden]{display:none!important}
 #ask{margin:8px 0 0;font-weight:600}
 </style>
@@ -409,12 +409,14 @@ function judgeChallenge(ch, it) {
     if (!free()) {
       $("bar").setAttribute("viewBox", "0 0 360 150");
       $("bar").style.width = "100%";
+      $("bar").style.setProperty("--w", 360 / 560);
     }
   }, drawF2 = function() {
     chrome2();
     const L = sum(TS[fts]), W = L > 16 && it.some((x) => x.d < 2) ? 560 : 360, x0 = 64, u = (W - 10 - x0) / L, X = (p) => x0 + p * u, P = starts(it), end = sum(it.map((x) => x.d)), runs = beamRuns(it, bm);
     $("bar").setAttribute("viewBox", "0 0 ".concat(W, " 150"));
     $("bar").style.width = W / 3.6 + "%";
+    $("bar").style.setProperty("--w", W / 560);
     const bad = /* @__PURE__ */ new Set(), good = /* @__PURE__ */ new Set();
     (fr || []).forEach((r) => {
       for (let k = r.a; k <= r.z; k++) (r.ok ? good : bad).add(k);
@@ -446,7 +448,7 @@ function judgeChallenge(ch, it) {
     });
     if (end < L) h += '<rect x="'.concat(X(end) + 1, '" y="54" width="').concat((L - end) * u - 2, '" height="52" rx="4" fill="none" stroke="var(--felt)" stroke-width="2" stroke-dasharray="5 4"/>');
     $("bar").innerHTML = h;
-    $("ask").textContent = set === "Grouping" ? "".concat(fts.replace(/\+/g, " + "), ": beam these notes correctly") + (W > 360 ? ". Swipe the bar sideways." : "") : "".concat(fts.replace(/\+/g, " + "), ": ").concat(ch ? "".concat(ch.exact ? "use exactly" : "use at least", " ").concat(listOf(Object.keys(ch.need).map((k) => say1(k, ch.need[k])))) : "build your own bar") + (W > 360 ? ". Swipe the bar sideways." : "");
+    $("ask").textContent = set === "Grouping" ? "".concat(fts.replace(/\+/g, " + "), ": beam these notes correctly") + (W > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : "".concat(fts.replace(/\+/g, " + "), ": ").concat(ch ? "".concat(ch.exact ? "use exactly" : "use at least", " ").concat(listOf(Object.keys(ch.need).map((k) => say1(k, ch.need[k])))) : "build your own bar") + (W > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "");
     let o = msg || (set === "Grouping" ? "<p>Tap the first note of a group, then the last one. Everything between them is beamed together. Tap the same note twice to separate it.</p>" : "<p>Add notes and rests until the bar is full. To beam short notes, tap the first one, then the last one.</p>");
     if (fr) {
       const wrong = fr.filter((r) => !r.ok), ok = !wrong.length, li = (r) => {
