@@ -50,7 +50,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 #check,#mv button{flex:1 1 120px}
 .why{background:var(--bg);border-radius:6px;padding:10px 12px}
 #fs{align-items:center}#fs .modes{margin:0}
-.tog{display:flex;align-items:center;gap:8px;min-height:44px}
+.foot{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:8px 0}.tog{display:flex;align-items:center;gap:8px;min-height:44px}
 .tog input{width:20px;height:20px;accent-color:#9c1830}
 #out{background:var(--soft);border-radius:8px;padding:14px 16px;margin-top:8px}
 #out h2{font-size:22px}
@@ -66,7 +66,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div class="acts" id="mv"><button id="left">← Move note</button><button id="right">Move note →</button></div>
 <div class="keys" id="keys" role="group" aria-label="Rests to place"></div>
 <div class="acts"><button id="check">Check</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="show">Show answer</button><button id="next">Next bar</button></div>
-<label class="tog"><input type="checkbox" id="beats" checked> Show beat guides</label>
+<div class="foot"><label class="tog"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button></div>
 <div id="out" aria-live="polite"></div>
 <section class="rules"><h2>Rules being checked</h2><dl>
 <div><dt>Finish the beat first</dt><dd>After a note, complete its beat before starting a rest for the next one.</dd></div>
@@ -620,6 +620,42 @@ function makeGroup() {
     }
     if (set === "Freestyle") fts = "4/4";
     fresh2();
+  };
+  let armed = 0;
+  const disarm = () => {
+    clearTimeout(armed);
+    armed = 0;
+    $("reset").textContent = "Reset everything";
+  };
+  $("reset").onclick = () => {
+    if (!armed) {
+      $("reset").textContent = "Tap again to reset";
+      armed = setTimeout(disarm, 4e3);
+      return;
+    }
+    disarm();
+    try {
+      localStorage.removeItem("rest-mode");
+      localStorage.removeItem("rest-set");
+    } catch {
+    }
+    set = restSet = "Note position";
+    q = { ts: "4/4", notes: [{ p: 4, d: 8 }] };
+    put = [];
+    res = null;
+    right = total = 0;
+    counted = false;
+    fts = "4/4";
+    it = [];
+    bm = [];
+    fr = null;
+    sel = null;
+    kind = "n";
+    $("beats").checked = true;
+    $("beambox").open = false;
+    msg = "<p>Everything is reset. Your score, bars and settings are back to the start.</p>";
+    draw2();
+    scrollTo(0, 0);
   };
   $("mode").onchange = (e) => go(e.target.value);
   ["Rests", "Grouping", "Freestyle"].forEach((t) => {
