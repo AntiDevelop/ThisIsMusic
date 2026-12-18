@@ -57,6 +57,10 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 #out ol{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:12px}
 .step{display:block;margin-top:6px}.step i{font-style:normal;font-weight:700;display:block}#out h3{font-size:19px;margin:22px 0 0;line-height:1.2}
 .ok b{color:var(--ok)}.bad b{color:var(--bad)}
+.compare{margin-block:36px 0;scroll-margin-top:12px}.compare h2{font-size:26px;margin-bottom:8px}.compare h3{font-size:19px;margin:26px 0 8px;line-height:1.25}.compare p{margin:0 0 8px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.pair svg{display:block;width:100%;height:auto;max-width:340px}.pair b{display:block}.pair span{display:block;font-size:16px;line-height:1.4}.pair .k{color:var(--ok)}.pair .s{color:var(--felt)}
+#bars svg{max-width:400px}@media(max-width:599px){#bars{grid-template-columns:minmax(0,1fr)}}
+#out ul{margin:4px 0;padding-left:20px}#out a{color:var(--felt);font-weight:600;display:inline-block;padding-block:10px}
 .rules{margin-block:36px 48px}
 .rules h2{font-size:26px;margin-bottom:10px}
 .rules dl{display:grid;gap:12px 28px;margin:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
@@ -68,6 +72,12 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div class="acts"><button id="check">Check</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="show">Show answer</button><button id="next">Next bar</button></div>
 <div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button></div>
 <div id="out" aria-live="polite"></div>
+<section class="compare" id="compare"><h2>Keep together or separate?</h2>
+<p>Beams follow the beat. Rests follow the beat and the quavers inside it. Dashed lines show the quavers inside each beat.</p>
+<div id="pairs"></div>
+<h3>Same notes, same silence, different answer</h3>
+<p>Both bars have 3½ quavers of silence. Only the beats have moved, so the rests change.</p>
+<div class="pair" id="bars"></div></section>
 <section class="rules"><h2>Rules being checked</h2><dl>
 <div><dt>Finish the beat first</dt><dd>After a note, complete its beat before starting a rest for the next one.</dd></div>
 <div><dt>One rest per silent beat</dt><dd>In 4/4 and 12/8, two beats can share a rest if they are beats 1–2 or 3–4.</dd></div>
@@ -290,16 +300,43 @@ function beatsIn(ts, p, d) {
   for (let i = a; i <= z; i++) r.push(beatLine(ts, i));
   return r.length > 2 ? cap(span(ts, p, d)) + " are involved." : r.join(" ");
 }
-// Three steps, from the whole bar down to the notes
+// Which quavers inside the beat are touched, and whether to keep them together or separate them
+function quavers(a, z) {
+  return a === z ? "quaver " + a : "quavers " + a + "–" + z;
+}
+function subLine(ts, p) {
+  const b = at(ts, p), w = word(ts);
+  return cap(w) + " " + (b.i + 1) + " splits into " + b.g / 2 + " quavers.";
+}
+function subWhy(ts, p, d, rest) {
+  const b = at(ts, p), w = word(ts), a = Math.floor(b.o / 2) + 1, z = Math.floor((b.o + d - 1) / 2) + 1;
+  if (b.o + d > b.g) {
+    if (rest && place(ts, p, d).ok) return "Keep together: both beats are completely silent and they make one half of the bar.";
+    return rest ? "Separate: a new " + w + " starts inside it." : "A new " + w + " starts inside it.";
+  }
+  if (!rest) return "The notes use " + quavers(a, z) + " of this " + w + ". Keep together: a beam passes over the quavers inside one " + w + ".";
+  if (d === b.g) return "Keep together: every quaver in this " + w + " is silent.";
+  if (d === 4) return b.o === 0 ? "Keep together: quavers 1–2 come at the start of the " + w + "." : "Separate: " + quavers(a, z) + " are not at the start of the " + w + ", so each quaver needs its own rest.";
+  if (d === 2) return b.o % 2 ? "Separate: it covers half of quaver " + a + " and half of quaver " + z + "." : "It fills quaver " + a + " exactly.";
+  return "It fills one half of quaver " + a + ".";
+}
+// Four steps, from the whole bar down to the notes
 function steps3(ts, p, d, name, why) {
-  return '<span class="step"><i>Whole bar</i> ' + barLine(ts) + '</span><span class="step"><i>Inside it</i> ' + beatsIn(ts, p, d) + '</span><span class="step"><i>' + name + "</i> " + cap(reach(ts, p, d)) + ". " + why + "</span>";
+  return '<span class="step"><i>Whole bar</i> ' + barLine(ts) + '</span><span class="step"><i>Inside it</i> ' + beatsIn(ts, p, d) + '</span><span class="step"><i>Inside the ' + word(ts) + "</i> " + (at(ts, p).o + d > at(ts, p).g ? "" : subLine(ts, p) + " ") + subWhy(ts, p, d, name === "This rest") + '</span><span class="step"><i>' + name + "</i> " + cap(reach(ts, p, d)) + ". " + why + "</span>";
 }
 // List what each beat holds and how its notes should be beamed. items: {p, d, r, n}, n = the number shown above it
 function barPlan(ts, items, beams) {
   let s = 0;
   return '<h3>How the bar fits together</h3><p>' + barLine(ts) + "</p><ol>" + TS[ts].map((g, i) => {
     const a = s, z = s += g, inside = items.filter((x) => x.p < z && x.p + x.d > a);
-    const list = inside.map((x) => NAME[x.w ? 16 : x.d].toLowerCase() + (x.r ? " rest" : " note") + (x.p < a ? " (held from before)" : x.p + x.d > z ? " (carries on)" : ""));
+    const named = (x) => NAME[x.w ? 16 : x.d].toLowerCase() + (x.r ? " rest" : " note") + (x.p < a ? " (held from before)" : x.p + x.d > z ? " (carries on)" : "");
+    const list = [];
+    for (let from = a; from < z; ) {
+      let to = from + 2;
+      while (to < z && inside.some((x) => x.p < to && x.p + x.d > to)) to += 2;
+      list.push("<li>" + cap(quavers((from - a) / 2 + 1, (to - a) / 2)) + ": " + inside.filter((x) => x.p < to && x.p + x.d > from).map(named).join(", ") + "</li>");
+      from = to;
+    }
     const say = [];
     if (beams) for (let k = 0; k < inside.length; k++) {
       if (!beamable(inside[k]) || inside[k].p < a) continue;
@@ -312,8 +349,8 @@ function barPlan(ts, items, beams) {
       }
       k = j;
     }
-    return "<li><b>" + cap(word(ts)) + " " + (i + 1) + "</b> (" + (word(ts) === "group" || g === 6 ? g / 2 + " quavers" : "1 crotchet") + "): " + list.join(", ") + "." + (say.length ? "<br>" + say.join(" ") : "") + "</li>";
-  }).join("") + "</ol>";
+    return "<li><b>" + cap(word(ts)) + " " + (i + 1) + "</b> (" + (word(ts) === "group" || g === 6 ? g / 2 + " quavers" : "1 crotchet, or 2 quavers") + ")<ul>" + list.join("") + "</ul>" + say.join(" ") + "</li>";
+  }).join("") + '</ol><p><a href="#compare">Compare: keep together or separate?</a></p>';
 }
 const FILL = [0, [2, 2, 2, 4], [2, 2, 2, 4, 6], [1, 1, 2, 2, 2, 4, 6], [1, 1, 2, 2, 2, 3, 4, 6], [1, 1, 1, 2, 2, 2, 3, 4, 6]];
 function fillBeat(g, l) {
@@ -472,7 +509,7 @@ function judgeChallenge(ch, it) {
           k++;
           const r = res[i][j], w = d === 16 ? "whole bar" : span(q.ts, p, d);
           p += d;
-          return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(k, ". ").concat(NAME[d], " rest, ").concat(w, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(d === 16 ? r.why : r.ok ? cap(reach(q.ts, p - d, d)) + ". " + r.why : j && res[i][j - 1].why === r.why ? cap(reach(q.ts, p - d, d)) + ". Same reason as the rest before it." : steps3(q.ts, p - d, d, "This rest", r.why), "</li>");
+          return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(k, ". ").concat(NAME[d], " rest, ").concat(w, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(d === 16 ? r.why : r.ok ? cap(reach(q.ts, p - d, d)) + ". " + r.why + " " + subWhy(q.ts, p - d, d, true) : j && res[i][j - 1].why === r.why ? cap(reach(q.ts, p - d, d)) + ". Same reason as the rest before it." : steps3(q.ts, p - d, d, "This rest", r.why), "</li>");
         }).join("") + (good ? split2(g, put[i]) : "");
       }).join("") + "</ol>" + (good ? "" : "<p>Use Undo or Clear, then try again.</p>") + (whole(q, G[0]) ? "" : barPlan(q.ts, q.notes.concat(...G.map((g, i) => {
         let p = g[0];
@@ -558,7 +595,7 @@ function judgeChallenge(ch, it) {
       const wrong = fr.filter((r) => !r.ok), ok = !wrong.length, li = (r) => {
         if (r.ch) return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>Challenge: ').concat(r.ok ? "complete" : "not complete", "</b><br>").concat(r.why, "</li>");
         const one = r.a === r.z, t = one ? "".concat(r.a + 1, ". ").concat(NAME[it[r.a].w ? 16 : it[r.a].d], " ").concat(it[r.a].r ? "rest" : "note") : "Notes ".concat(r.a + 1, "–").concat(r.z + 1, ", ").concat(r.miss ? "not beamed" : "beamed");
-        return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(t, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(it[r.a].w ? r.why : r.ok ? cap(reach(fts, P[r.a], P[r.z] + it[r.z].d - P[r.a])) + ". " + r.why : steps3(fts, P[r.a], P[r.z] + it[r.z].d - P[r.a], one ? it[r.a].r ? "This rest" : "This note" : "These notes", r.why), "</li>");
+        return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(t, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(it[r.a].w ? r.why : r.ok ? cap(reach(fts, P[r.a], P[r.z] + it[r.z].d - P[r.a])) + ". " + r.why + (one && it[r.a].r ? " " + subWhy(fts, P[r.a], it[r.a].d, true) : "") : steps3(fts, P[r.a], P[r.z] + it[r.z].d - P[r.a], one ? it[r.a].r ? "This rest" : "This note" : "These notes", r.why), "</li>");
       };
       o = "<h2>".concat(msg || (ok ? "Correct" : "Not yet"), "</h2>") + (ok && !fr.length ? "<p>Every note shows the beats clearly, and nothing needs a beam.</p>" : "") + "<ol>".concat(wrong.concat(fr.filter((r) => r.ok)).map(li).join(""), "</ol>") + (it[0].w ? "" : barPlan(fts, it.map((x, i) => ({ p: P[i], d: x.d, r: x.r, n: i + 1 })), true));
     }
@@ -688,6 +725,28 @@ function judgeChallenge(ch, it) {
     counted = false;
     draw2();
   };
+  // Small diagrams: len and beat in semiquavers, items [position, length, isRest], beams [first, last, double]
+  function mini(W, x0, len, beat, items, beams, sig) {
+    const u = (W - x0 - 7) / len, X = (p) => x0 + p * u;
+    let h = "";
+    for (let i = 0; i < len; i += 2) {
+      const nb = i % beat === 0;
+      if (i / beat % 2 < 1 && sig || !sig && i / 2 % 2 === 0) h += '<rect x="' + X(i) + '" y="34" width="' + 2 * u + '" height="78" fill="var(--soft)"/>';
+      if (i) h += '<path d="M' + X(i) + ' 34v78" stroke="' + (nb ? "var(--felt)" : "var(--mute)") + '" stroke-width="' + (nb ? 2.5 : 1) + '"' + (nb ? "" : ' stroke-dasharray="3 3"') + "/>";
+      if (sig && nb) h += '<text x="' + X(i + beat / 2) + '" y="28" text-anchor="middle" font-size="14" font-weight="700" fill="var(--felt)">Beat ' + (i / beat + 1) + "</text>";
+    }
+    for (let i = 0; i < 5; i++) h += '<path d="M6 ' + (60 + i * 10) + "H" + (W - 7) + '" stroke="var(--mute)"/>';
+    if (sig) h += '<g font-family="Libre Caslon Text,Georgia,serif" font-weight="700" font-size="25" text-anchor="middle" fill="var(--ink)"><text x="24" y="79">' + sig[0] + '</text><text x="24" y="99">' + sig[1] + "</text></g>";
+    items.forEach((x) => {
+      const on = beams && !x[2] && x[0] >= beams[0] && x[0] <= beams[1];
+      h += '<g transform="translate(' + (X(x[0]) + Math.min(12, u * 0.7 + 3)) + ' 80)" fill="currentColor" style="color:' + (x[2] ? "var(--ok)" : "var(--ink)") + '">' + (x[2] ? R[x[1]] : note2(x[1], on)) + "</g>";
+    });
+    if (beams) {
+      const sx = (p) => X(p) + Math.min(12, u * 0.7 + 3) + 5.3, a = sx(beams[0]), z = sx(beams[1]);
+      h += '<path d="M' + (a - 0.7) + " 51H" + (z + 0.7) + (beams[2] ? "M" + (a - 0.7) + " 58H" + (beams[2] === 1 ? z + 0.7 : a + 8) : "") + '" stroke="var(--ink)" stroke-width="4"/>';
+    }
+    return '<svg viewBox="0 ' + (sig ? 12 : 30) + " " + W + " " + (sig ? 104 : 86) + '" aria-hidden="true">' + h + "</svg>";
+  }
   // Outlines of the clefs and accidentals, from Noto Music (SIL Open Font License)
   const MARK = {"t": "M11.3 22.8Q10.7 20.5 10.3 18.3Q9.9 16.1 9.9 13.8Q9.9 11.7 10.2 10Q10.5 8.2 11 6.7Q11.5 5 12.4 3.5Q13.3 2 14.3 1Q15.3 0 16.1 0Q17.1 0 18.9 3.6Q19.8 5.5 20.3 7.6Q20.7 9.7 20.7 12.2Q20.7 15.2 19.9 18.2Q19.1 21.2 17.5 23.9Q15.9 26.5 13.8 28.5L15.3 35.7Q15.9 35.6 16.3 35.6Q16.7 35.5 17 35.5Q19.6 35.5 21.6 37Q23.7 38.5 24.9 40.9Q26.1 43.3 26.1 46.1Q26.1 49.4 24.4 52.1Q22.7 54.7 19.4 55.9Q19.6 56.7 20.6 62Q20.8 63.3 21 64Q21.1 64.8 21.1 65.3Q21.2 65.9 21.2 66.6Q21.2 68.7 20.1 70.4Q19.1 72.1 17.3 73.1Q15.6 74 13.4 74Q11.2 74 9.4 73.2Q7.7 72.3 6.8 70.9Q5.8 69.4 5.8 67.5Q5.8 65.4 6.9 64Q8 62.7 10.1 62.7Q11.9 62.7 13.1 64Q14.2 65.3 14.2 67.1Q14.2 68.6 13.1 69.8Q12 70.9 10.3 70.9H9.9Q11 72.6 13.4 72.6Q16.4 72.6 18 70.7Q19.7 68.7 19.7 65.8Q19.7 65 19.5 63.8Q19.4 62.6 18.9 60.9Q18.5 59.2 18.3 58.1Q18 57 17.9 56.5Q16.5 56.9 14.5 56.9Q10.9 56.9 7.3 54.8Q3.9 52.6 2 49.1Q0 45.6 0 41.6Q0 37.7 1.8 34.4Q3.5 31 6.1 28.2Q8.7 25.3 11.3 22.8ZM12.4 21.7Q13.4 21.2 14.5 19.8Q15.6 18.4 16.7 16.6Q17.7 14.8 18.3 13Q19 11.2 19 9.7Q19 8.2 18.5 7.3Q18 6.4 16.9 6.4Q15.9 6.4 14.9 7.3Q13.9 8.3 13.2 9.8Q12.4 11.4 12 13.3Q11.6 15.3 11.6 17.3Q11.6 18.6 11.9 19.7Q12.1 20.8 12.4 21.7ZM19 54.6Q23.2 52.9 23.2 47.3Q23.2 45.5 22.3 43.9Q21.3 42.4 19.7 41.5Q18.2 40.6 16.2 40.6ZM14.9 40.8Q13.7 41.1 12.7 41.9Q11.7 42.7 11 43.9Q10.4 45.1 10.4 46.4Q10.4 47.5 11 48.6Q11.5 49.7 12.3 50.4Q12.9 50.9 13.5 51.2Q14.1 51.5 14.1 51.7Q14.1 51.9 13.7 52Q12 51.6 10.7 50.5Q9.4 49.5 8.7 48Q7.9 46.4 7.9 44.7Q7.9 42.9 8.7 41.2Q9.4 39.5 10.8 38.1Q12.1 36.7 13.8 36.1L12.6 29.6Q7.6 33.6 5.3 37.5Q3 41.4 3 45.2Q3 47.9 4.4 50.3Q5.9 52.7 8.4 54.2Q10.9 55.7 14.1 55.7Q15 55.7 15.8 55.5Q16.7 55.3 17.7 55.1Z", "b": "M0 32.1Q6.9 27.6 9.8 24.7Q11.8 22.8 13.3 20.3Q14.9 17.8 15.8 15Q16.6 12.3 16.6 9.5Q16.6 7.1 15.9 5.2Q15.2 3.3 13.8 2.3Q12.3 1.2 10.4 1.2Q9.7 1.2 8.9 1.4Q8.1 1.5 7.2 1.9Q5.4 2.5 4.5 3.6Q3.5 4.6 3.5 5.6Q3.5 5.9 3.8 6.1Q4.2 6.3 4.5 6.3Q4.9 6.3 5.5 6.1Q5.8 6 6.1 6Q6.3 5.9 6.6 5.9Q8.2 5.9 9.2 6.9Q10.2 7.8 10.2 9.3Q10.2 10.8 8.9 11.9Q7.7 13 6 13Q4 13 2.5 11.7Q1.1 10.4 1.1 8.4Q1.1 5.9 2.4 4Q3.8 2.1 6.1 1.1Q8.5 0 11.3 0Q14.5 0 16.9 1.4Q19.4 2.7 20.9 5.1Q22.3 7.5 22.3 10.5Q22.3 14.4 20.2 18Q19 19.9 17.6 21.5Q16.2 23.2 14 24.9Q11.8 26.6 8.5 28.6Q5.2 30.6 0.3 33ZM26.3 3.8Q27.3 3.8 27.9 4.4Q28.6 5.1 28.6 6Q28.6 7 27.9 7.6Q27.3 8.3 26.3 8.3Q25.4 8.3 24.7 7.6Q24 7 24 6Q24 5.1 24.7 4.4Q25.4 3.8 26.3 3.8ZM26.3 12.8Q27.3 12.8 27.9 13.5Q28.6 14.2 28.6 15.1Q28.6 16.1 27.9 16.7Q27.3 17.3 26.3 17.3Q25.4 17.3 24.7 16.7Q24 16.1 24 15.1Q24 14.2 24.7 13.5Q25.4 12.8 26.3 12.8Z", "s": "M1.7 17.1V11.9L0 12.3V8.6L1.7 8.1V0.9H2.9V7.8L5.4 7.2V0H6.5V6.9L8.3 6.5V10.2L6.5 10.7V16L8.3 15.6V19.4L6.5 19.8V26.8H5.4V20.1L2.9 20.8V28H1.7V21L0 21.5V17.7ZM5.4 16.3V10.9L2.9 11.6V16.9Z", "f": "M0 0H1.1V14Q2.4 12.6 4.1 12.6Q5.3 12.6 6.2 13.4Q7.1 14.2 7.1 15.7Q7.1 16.8 6.4 17.8Q5.8 18.7 4.6 19.7L2.1 21.8Q1.5 22.4 0.9 22.9Q0.4 23.5 0 24ZM1.1 21.6Q2 20.6 2.7 19.8Q3.3 18.9 3.7 18.3Q4.1 17.6 4.3 17Q4.5 16.4 4.5 15.9Q4.5 14.9 4 14.5Q3.5 14 3 14Q2.4 14 1.9 14.5Q1.3 14.9 1.1 15.6Z"};
   const barW = () => +$("bar").getAttribute("viewBox").split(" ")[2];
@@ -1001,6 +1060,15 @@ function judgeChallenge(ch, it) {
     draw2();
     $("b" + i).focus();
   };
+  const side = (keep, text, svg) => "<div><b class=\"" + (keep ? "k" : "s") + "\">" + (keep ? "Keep together" : "Separate") + "</b>" + svg + "<span>" + text + "</span></div>";
+  const small = (len, beat, items, beams) => mini(170, 7, len, beat, items, beams, null);
+  $("pairs").innerHTML = [
+    ["Two silent quavers in a 3-quaver beat", "One crotchet rest. They come at the start, so the beat is still easy to see.", small(6, 6, [[0, 4, 1], [4, 2]]), "Two quaver rests. They come at the end, so each quaver must show.", small(6, 6, [[0, 2], [2, 2, 1], [4, 2, 1]])],
+    ["Two silent semiquavers in a crotchet beat", "One quaver rest. Both are inside the same quaver.", small(4, 4, [[0, 1], [1, 1], [2, 2, 1]], [0, 1, 1]), "Two semiquaver rests. They sit on both sides of the dashed line.", small(4, 4, [[0, 1], [1, 1, 1], [2, 1, 1], [3, 1]])],
+    ["Silence in a crotchet beat", "One crotchet rest. The whole beat is silent.", small(4, 4, [[0, 4, 1]]), "Semiquaver rest, then quaver rest. Finish the first quaver before starting the next.", small(4, 4, [[0, 1], [1, 1, 1], [2, 2, 1]])],
+    ["Beams in 6/8", "One beam. All three quavers are in the same beat.", small(6, 6, [[0, 2], [2, 2], [4, 2]], [0, 4]), "No beam. A new beat starts at the red line.", small(4, 2, [[0, 2], [2, 2]])]
+  ].map((x) => "<h3>" + x[0] + '</h3><div class="pair">' + side(1, x[1], x[2]) + side(0, x[3], x[4]) + "</div>").join("");
+  $("bars").innerHTML = "<div><b>6/8: four rests</b>" + mini(360, 48, 12, 6, [[0, 2], [2, 2, 1], [4, 2, 1], [6, 2, 1], [8, 1, 1], [9, 1], [10, 2]], [9, 10, 2], ["6", "8"]) + "<span>Beat 2 starts after quaver 3, so the rests stop there. Beat 1 ends with two quaver rests.</span></div><div><b>3/4: three rests</b>" + mini(360, 48, 12, 4, [[0, 2], [2, 2, 1], [4, 4, 1], [8, 1, 1], [9, 1], [10, 2]], [9, 10, 2], ["3", "4"]) + "<span>Beat 2 is completely silent, so it takes one crotchet rest.</span></div>";
   const start = (d) => {
     if ((d == null ? void 0 : d.q) && TS[d.q.ts]) {
       ({ set, q, put, right, total, counted } = d);
