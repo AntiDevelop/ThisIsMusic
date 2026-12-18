@@ -36,7 +36,7 @@ header .w{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between
 .modes button{padding:4px 11px}
 .modes [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px;max-width:100%}
-.roll{overflow-x:auto}@media(min-width:800px){#bar{width:calc(var(--w,1)*100%)!important;margin:auto}}#tabs button{flex:1 1 90px}#bar{touch-action:manipulation;-webkit-tap-highlight-color:transparent}summary{min-height:44px;line-height:44px;font-size:15px;color:var(--mute);cursor:pointer}#beamrow button{min-width:52px}
+.roll{overflow-x:auto}@media(min-width:800px){#bar{width:calc(var(--w,1)*100%)!important;margin:auto}}#tabs button{flex:1 1 90px}#ruleset button{flex:1 1 130px}#ruleline{margin:2px 0 12px;font-size:15px;color:var(--mute)}#bar{touch-action:manipulation;-webkit-tap-highlight-color:transparent}summary{min-height:44px;line-height:44px;font-size:15px;color:var(--mute);cursor:pointer}#beamrow button{min-width:52px}
 [hidden]{display:none!important}
 #ask{margin:8px 0 0;font-weight:600}
 </style>
@@ -44,6 +44,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <details id="theme"><summary>Theme and colour</summary><div class="modes" id="looks" role="group" aria-label="Theme"><button data-v="light">Light</button><button data-v="dark">Dark</button></div><div class="modes" id="tints" role="group" aria-label="Colour"></div></details></div></header>
 <main class="w sheet">
 <div class="paper">
+<div class="modes" id="ruleset" role="group" aria-label="Rules"><button data-v="abrsm">ABRSM rules</button><button data-v="general">General rules</button></div><p id="ruleline"></p>
 <div class="modes" id="tabs" role="group" aria-label="Practice"><button id="t-Rests">Rests</button><button id="t-Grouping">Grouping</button><button id="t-Freestyle">Freestyle</button></div><div class="modes"><label>Level <select id="level"></select></label><label id="rw">Type <select id="mode"></select></label></div>
 <p id="ask"></p>
 <div class="roll"><svg id="bar" viewBox="0 0 360 150" role="img" aria-label="Bar of music"></svg></div>
@@ -69,7 +70,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 .step{display:block;margin-top:6px}.step i{font-style:normal;font-weight:700;display:block}#out h3{font-size:19px;margin:22px 0 0;line-height:1.2}
 .ok b{color:var(--ok)}.bad b{color:var(--bad)}
 .compare{margin-block:36px 0;scroll-margin-top:12px}.compare h2{font-size:26px;margin-bottom:8px}.compare h3{font-size:19px;margin:26px 0 8px;line-height:1.25}.compare p{margin:0 0 8px}
-.compare table{border-collapse:collapse;width:100%;max-width:560px;margin-bottom:10px;font-size:16px}.compare th,.compare td{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}.compare td:last-child{font-weight:700;white-space:nowrap}
+.compare table{border-collapse:collapse;width:100%;max-width:560px;margin-bottom:10px;font-size:16px}.compare th,.compare td{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}.compare table:not(.two) td:last-child{font-weight:700;white-space:nowrap}.two{table-layout:fixed;max-width:none!important}.two td:first-child{font-weight:700}.two td{vertical-align:top}.two{margin-bottom:10px}@media(max-width:600px){.two{font-size:15px!important}}#rulesets{margin-bottom:48px}#rulesets a{color:var(--felt)}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.pair svg{display:block;width:100%;height:auto;max-width:340px}.pair b{display:block}.pair span{display:block;font-size:16px;line-height:1.4}.pair .k{color:var(--ok)}.pair .s{color:var(--felt)}
 #bars svg,#beatbars svg{max-width:400px}#beatbox p{margin:0 0 8px}#beatbox a{color:var(--felt);font-weight:600}@media(max-width:599px){#bars,#beatbars{grid-template-columns:minmax(0,1fr)}}
 #out ul{margin:4px 0;padding-left:20px}#out a{color:var(--felt);font-weight:600;display:inline-block;padding-block:10px}
@@ -82,7 +83,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div class="acts" id="mv"><button id="left">← Move note</button><button id="right">Move note →</button></div>
 <div class="keys" id="keys" role="group" aria-label="Rests to place"></div>
 <div class="acts"><button id="check">Check</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="show">Show answer</button><button id="next">Next bar</button></div>
-<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 17</span></div>
+<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 18</span></div>
 <div id="out" aria-live="polite"></div>
 <section class="compare" id="beat"><h2>What is a beat?</h2>
 <p>A beat is the steady pulse you tap your foot to. Notes can be faster or slower than the beat, but the taps stay even. (5/8 and 7/8 are the exception: they mix short and long taps.) The time signature tells you how long each beat is.</p>
@@ -92,12 +93,13 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <table><thead><tr><th>Time</th><th>One beat is</th><th>Beats</th></tr></thead><tbody>
 <tr><td>2/4, 3/4, 4/4</td><td>crotchet = 2 quavers = 4 semiquavers</td><td>2, 3, 4</td></tr>
 <tr><td>6/8, 9/8, 12/8</td><td>dotted crotchet = 3 quavers = 6 semiquavers</td><td>2, 3, 4</td></tr>
-<tr><td>5/8, 7/8</td><td>uneven groups of 2 or 3 quavers</td><td>2, 3</td></tr></tbody></table>
+<tr><td>5/8, 7/8</td><td>uneven groups of 2 or 3 quavers</td><td>2, 3</td></tr>
+<tr><td>5/4, 7/4</td><td>crotchet = 2 quavers = 4 semiquavers</td><td>5, 7</td></tr></tbody></table>
 <h3>Four sizes, from big to small</h3>
 <p><b>Bar:</b> everything between two barlines.<br><b>Beat:</b> one foot tap. The beats split up the bar.<br><b>Quaver:</b> a part of a beat. The dashed lines show these.<br><b>Semiquaver:</b> half of a quaver.</p>
 <p>In these rules, 1 + 1 means one beam for each beat. It never means one beam for each quaver.</p></section>
 <section class="compare" id="compare"><h2>Keep together or separate?</h2>
-<p>Beams follow the beat. Rests follow the beat and the quavers inside it. Dashed lines show the quavers inside each beat.</p>
+<p>These examples follow the ABRSM rules. Beams follow the beat. Rests follow the beat and the quavers inside it. Dashed lines show the quavers inside each beat.</p>
 <div id="pairs"></div>
 <h3>Beaming a whole 4/4 bar</h3>
 <p>Check each half by itself. All plain quavers can be 2 beats together. Anything mixed is 1 + 1.</p>
@@ -110,23 +112,43 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <h3>Same notes, same silence, different answer</h3>
 <p>Both bars have 3½ quavers of silence. Only the beats have moved, so the rests change.</p>
 <div class="pair" id="bars"></div></section>
-<section class="rules"><h2>Rules being checked</h2><dl>
-<div><dt>Finish the beat first</dt><dd>After a note, complete its beat before starting a rest for the next one.</dd></div>
-<div><dt>One rest per silent beat</dt><dd>In 4/4 and 12/8, two beats can share a rest if they are beats 1–2 or 3–4.</dd></div>
-<div><dt>Compound beats</dt><dd>Silence at the start takes a crotchet rest. Silence at the end takes two quaver rests.</dd></div>
-<div><dt>Fewest rests</dt><dd>Join rests whenever the joined rest still shows the beats.</dd></div>
-<div><dt>Empty bar</dt><dd>One semibreve rest in every time signature except 4/2, which takes a breve rest.</dd></div>
-<div><dt>Beaming</dt><dd>Join short notes in the same beat. In 4/4, never beam from beat 2 into beat 3.</dd></div>
-<div><dt>Plain quavers</dt><dd>They may share a longer beam: half a bar in 4/4, or a whole bar in 2/4 and 3/4.</dd></div>
-<div><dt>Irregular time</dt><dd>Treat each group of 2 or 3 quavers as one beat, and don't cross between groups.</dd></div>
-</dl></section>
+<section class="compare" id="rulesets"><h2>ABRSM rules and General rules</h2>
+<p>Both make you show the beats. Here is where they mark differently.</p>
+<table class="two"><thead><tr><th>Situation</th><th>ABRSM</th><th>General</th></tr></thead><tbody>
+<tr><td>Beats 1–2 silent in 3/4</td><td>Two crotchet rests</td><td>Minim rest also accepted</td></tr>
+<tr><td>Beats 1–2 silent in 9/8</td><td>Two dotted crotchet rests</td><td>Dotted minim rest also accepted</td></tr>
+<tr><td>A silent 3-quaver beat</td><td>One dotted crotchet rest</td><td>Crotchet + quaver rests also accepted</td></tr>
+<tr><td>More rests than needed</td><td>Wrong</td><td>Accepted if the beats are clear</td></tr>
+<tr><td>Dotted quaver rest</td><td>Not used: quaver, then semiquaver rest</td><td>Accepted at the start of a crotchet beat</td></tr>
+<tr><td>Semiquavers beamed over two beats</td><td>Wrong: one beam per beat</td><td>Accepted, but not across the middle of 4/4</td></tr>
+<tr><td>7/8</td><td>2 + 2 + 3 or 3 + 2 + 2</td><td>2 + 3 + 2 as well</td></tr></tbody></table>
+<h3>The same in both</h3>
+<p>Finish the beat before starting a new rest. Never cross the middle of 4/4. In 6/8, 9/8 and 12/8, beam one beat at a time. An empty bar takes a semibreve rest, except in 4/2, which takes a breve rest.</p>
+<h3>Where the ABRSM side comes from</h3>
+<p>ABRSM’s syllabus lists the topics but not every detailed rule. The rules here come from <a href="https://encorepianoacademy.com/trinity-abrsm-theory-guide/abrsm-music-theory-study-guide-grade-3/">ABRSM study guides by grade</a> and <a href="https://mymusictheory.com/rhythm/grouping-and-beaming/">My Music Theory</a>. Where they disagree, this page takes the stricter answer. If your teacher or ABRSM book says something different, follow them.</p>
+<p>Not covered here: 2/2, 3/2, 3/8, 6/4 and 9/4, triplets and other tuplets, ties, double dots, and beams over rests.</p>
+<p>This is an independent practice page. It is not made or approved by ABRSM.</p></section>
 </main>
 <script>
 var _a, _b, _c, _d;
-const TS = { "2/4": [4, 4], "3/4": [4, 4, 4], "4/4": [4, 4, 4, 4], "6/8": [6, 6], "9/8": [6, 6, 6], "12/8": [6, 6, 6, 6], "5/8 (2+3)": [4, 6], "5/8 (3+2)": [6, 4], "7/8 (2+2+3)": [4, 4, 6] };
-const SETS = { "Note position": Object.keys(TS), Mixed: Object.keys(TS), Simple: ["2/4", "3/4", "4/4"], Compound: ["6/8", "9/8", "12/8"], Irregular: ["5/8 (2+3)", "5/8 (3+2)", "7/8 (2+2+3)"] };
+const TS = { "2/4": [4, 4], "3/4": [4, 4, 4], "4/4": [4, 4, 4, 4], "6/8": [6, 6], "9/8": [6, 6, 6], "12/8": [6, 6, 6, 6], "5/8 (2+3)": [4, 6], "5/8 (3+2)": [6, 4], "7/8 (2+2+3)": [4, 4, 6], "7/8 (3+2+2)": [6, 4, 4], "5/4": [4, 4, 4, 4, 4], "7/4": [4, 4, 4, 4, 4, 4, 4] };
+const SETS = { "Note position": Object.keys(TS), Mixed: Object.keys(TS), Simple: ["2/4", "3/4", "4/4"], Compound: ["6/8", "9/8", "12/8"], Irregular: ["5/8 (2+3)", "5/8 (3+2)", "7/8 (2+2+3)", "7/8 (3+2+2)", "5/4", "7/4"] };
 const NAME = { 16: "Semibreve", 12: "Dotted minim", 8: "Minim", 6: "Dotted crotchet", 4: "Crotchet", 3: "Dotted quaver", 2: "Quaver", 1: "Semiquaver" };
 Object.defineProperty(TS, "4/2", { value: [8, 8, 8, 8] });
+Object.defineProperty(TS, "7/8 (2+3+2)", { value: [4, 6, 4] });
+// Two rule sets. ABRSM: the stricter reading of ABRSM's syllabus and study guides. General: also accepts common looser notation.
+let loose = false;
+// Printed music and model answers always follow the stricter set, so they are right in both
+const strictly = (fn) => {
+  const was = loose;
+  loose = false;
+  const x = fn();
+  loose = was;
+  return x;
+};
+const allTS = () => Object.keys(TS).concat(loose ? ["7/8 (2+3+2)"] : []);
+// Two-beat rests that General accepts because they start on the strong first beat
+const looseRest = (ts, p, d) => loose && p === 0 && (ts === "3/4" && d === 8 || ts === "9/8" && d === 12);
 NAME[32] = "Breve";
 const SIZES = [12, 8, 6, 4, 2, 1];
 const sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -158,6 +180,11 @@ function gaps(q) {
 const whole = (q, g) => g[1] - g[0] === len(q);
 const A = (d) => NAME[d].toLowerCase() + " rest";
 function place(ts, p, d) {
+  if (d === 3) {
+    const b = at(ts, p);
+    if (!loose) return { ok: 0, why: "ABRSM-style answers show the half-beat here: use a quaver rest and a semiquaver rest." };
+    return b.g === 4 && b.o === 0 ? { ok: 1, why: "A dotted quaver rest is shorter than one crotchet beat and starts on the beat, so General rules accept it. ABRSM-style answers show the half-beat with a quaver rest, then a semiquaver rest." } : { ok: 0, why: b.g === 4 ? "A dotted quaver rest must start on the beat. Here it hides the half-beat." : "A dotted quaver rest doesn’t fit a three-quaver " + word(ts) + ". Show each quaver instead." };
+  }
   const b = at(ts, p), w = word(ts), cross = b.o + d > b.g, half = b.g * 2, n = b.i + 1;
   if (cross) {
     if ((ts === "4/4" || ts === "12/8") && d === half) {
@@ -190,12 +217,17 @@ function judge(q, g, ds) {
   for (let i = 0; i < ds.length; i++) for (let j = ds.length; j > i + 1; j--) {
     const run = ds.slice(i, j), S = sum(run);
     if (!SIZES.includes(S) || !place(q.ts, ps[i], S).ok) continue;
-    if (S === 6 && run.length === 2 && run[0] === 4) {
+    if (loose && S === 6 && run.length === 2 && run[0] === 4) {
       for (let k = i; k < j; k++) if (!r[k].m) r[k] = { ok: 1, why: "A crotchet rest plus a quaver rest is accepted for a full three-quaver beat. One dotted crotchet rest also works." };
       continue;
     }
     for (let k = i; k < j; k++) if (r[k].ok && !r[k].m) r[k] = { ok: 0, m: 1, why: "The value fits, but there are too many rests. Join these ".concat(run.length, " into one ").concat(A(S), ", which still shows the beats.") };
   }
+  if (loose) ds.forEach((d, i) => {
+    if (r[i].ok) return;
+    if (r[i].m) r[i] = { ok: 1, why: "Accepted, because the beats are still clear. " + r[i].why.replace("The value fits, but there are too many rests. Join", "It would be neater to join").replace(", which still shows the beats", "") };
+    else if (looseRest(q.ts, ps[i], d)) r[i] = { ok: 1, why: "General rules accept a two-beat rest that starts on the strong first beat. ABRSM-style answers use two separate rests." };
+  });
   return r;
 }
 function solve(q, g) {
@@ -219,8 +251,9 @@ function spots(ts, d) {
 }
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 function levelTS(set, l) {
-  const S = SETS[set], all = Object.keys(TS);
-  if (S && S.length < all.length) return l === 1 ? S.slice(0, { Simple: 3, Compound: 1, Irregular: 2 }[set]) : S;
+  const S = SETS[set], all = allTS(), odd = all.filter((x) => !["Simple", "Compound"].some((k) => SETS[k].includes(x)));
+  if (set === "Irregular") return l === 1 ? S.slice(0, 2) : l === 2 ? S.slice(0, 4) : odd;
+  if (set === "Simple" || set === "Compound") return l === 1 && set === "Compound" ? ["6/8"] : S;
   return l === 1 ? SETS.Simple : l === 2 ? SETS.Simple.concat("6/8") : l === 3 ? SETS.Simple.concat(SETS.Compound) : all;
 }
 function make(set, l = 3) {
@@ -287,7 +320,10 @@ function judgeBeams(ts, it, bm) {
     let R;
     if (!cross.length) R = { ok: 1, why: "They all belong to ".concat(w, " ").concat(at(ts, s).i + 1, " and no rest comes between them, so one beam shows that ").concat(w, ".") };
     else if (!/\/4$/.test(ts)) R = { ok: 0, why: "This beam joins ".concat(span(ts, s, e - s), ". In this time signature, start a new beam on each ").concat(w, ".") };
+    else if (/^[57]\/4/.test(ts) && e - s > 8) R = { ok: 0, why: "This beam covers more than two beats. In 5/4 and 7/4, start a new beam on each crotchet beat." };
+    else if (loose && !(ts === "4/4" && s < 8 && e > 8) && e - s <= 8 && it.slice(a, z + 1).some((x) => x.d !== 2)) R = { ok: 1, why: "General rules accept one beam over two beats here. ABRSM-style answers start a new beam on each beat when there are semiquavers or dotted quavers." };
     else if (it.slice(a, z + 1).some((x) => x.d !== 2)) R = { ok: 0, why: "This beam joins ".concat(span(ts, s, e - s), " but contains semiquavers or dotted quavers. Use 1 + 1: a new beam on each beat. Only plain quavers can share a beam across beats.") };
+    else if (!loose && !isStart(ts, s) && it[a - 1] && !it[a - 1].r && it[a - 1].d % 3) R = { ok: 0, why: "A beam that crosses beats must start on a beat, unless a rest or dotted note comes before it." };
     else if (ts === "4/4" && s < 8 && e > 8) R = { ok: 0, why: "This beam crosses the middle of the bar. In 4/4, never beam from beat 2 into beat 3." };
     else if (!cross.some((k) => P[k] - 4 >= s || P[k] + 4 <= e)) R = { ok: 0, why: "This beam joins the end of one beat to the start of the next without showing a full beat." };
     else R = { ok: 1, why: ts === "4/4" ? "Quavers may share a beam within beats 1–2 or within beats 3–4." : "In ".concat(ts, ", a run of plain quavers may share a beam across beats.") };
@@ -318,7 +354,7 @@ function barLine(ts) {
   if (word(ts) === "group") return ts.split(" ")[0] + " has " + sum(G) / 2 + " quavers, split into " + n + " groups: " + G.map((g) => g / 2).join(" + ") + ".";
   if (G[0] === 8) return ts + " has " + n + " beats. Each one is a minim.";
   if (G[0] === 6) return ts + " has " + n + " beats. Each one is a dotted crotchet, worth 3 quavers.";
-  return ts + " has " + n + " crotchet beats." + (n === 4 ? " Its two halves are beats 1–2 and beats 3–4." : "");
+  return ts + " has " + n + " crotchet beats." + (n === 5 ? " They are felt as 2 + 3 or 3 + 2." : n === 7 ? " They are felt as 2 + 2 + 3 or 3 + 2 + 2." : "") + (n === 4 ? " Its two halves are beats 1–2 and beats 3–4." : "");
 }
 function beatLine(ts, i) {
   const G = TS[ts], s = sum(G.slice(0, i)), w = cap(word(ts)) + " " + (i + 1);
@@ -350,6 +386,7 @@ function subLine(ts, p) {
 function subWhy(ts, p, d, rest) {
   const b = at(ts, p), w = word(ts), a = Math.floor(b.o / 2) + 1, z = Math.floor((b.o + d - 1) / 2) + 1;
   if (b.o + d > b.g) {
+    if (rest && looseRest(ts, p, d)) return "Accepted together: the rest starts on the strong first beat.";
     if (rest && place(ts, p, d).ok) return "Keep together: both beats are completely silent and they make one half of the bar.";
     return rest ? "Separate: a new " + w + " starts inside it." : "A new " + w + " starts inside it.";
   }
@@ -357,6 +394,7 @@ function subWhy(ts, p, d, rest) {
   if (d === b.g) return "Keep together: every quaver in this " + w + " is silent.";
   if (d === 4) return b.o === 0 ? "Keep together: quavers 1–2 come at the start of the " + w + "." : "Separate: " + quavers(a, z) + " are not at the start of the " + w + ", so each quaver needs its own rest.";
   if (d === 2) return b.o % 2 ? "Separate: it covers half of quaver " + a + " and half of quaver " + z + "." : "It fills quaver " + a + " exactly.";
+  if (d === 3) return "It covers quaver " + a + " and reaches into quaver " + z + ".";
   return "It fills one half of quaver " + a + ".";
 }
 // Four steps, from the whole bar down to the notes
@@ -366,13 +404,14 @@ function steps3(ts, p, d, name, why) {
 // Simple time: may two beats share a beam or a rest (2), or must each beat stand alone (1 + 1)?
 function shareLines(ts, items) {
   if (!/\/4$/.test(ts)) return ["Always one beam per " + word(ts) + " in this time signature, even when the notes are all quavers."];
+  if (/^[57]/.test(ts)) return ["Start a new beam on each crotchet beat. The bar is too uneven for longer beams."];
   const n = TS[ts].length, parts = ts === "4/4" ? [[0, 2], [2, 4]] : [[0, n]];
   return parts.map(([a, z]) => {
     const inside = items.filter((x) => x.p < z * 4 && x.p + x.d > a * 4), name = "Beats " + (a + 1) + "–" + z, ones = Array(z - a).fill(1).join(" + "), short = inside.filter(beamable);
     if (inside.every((x) => x.r)) return name + ": " + (ts === "4/4" ? "both silent, so they share one minim rest." : "all silent.");
     if (short.length < 2) return name + ": " + (short.length ? "only one short note" : "no short notes") + ", so there is nothing to beam across the beats.";
-    if (short.some((x) => x.d !== 2)) return name + ": " + (short.some((x) => x.d === 2) ? "quavers are mixed with shorter or dotted notes" : "there are notes that are not plain quavers") + ", so use " + ones + ". Start a new beam on each beat.";
-    if (inside.length === short.length && short.length === (z - a) * 2) return name + ": all plain quavers, so one beam for all of them is allowed. " + ones + " is also right.";
+    if (short.some((x) => x.d !== 2)) return name + ": " + (short.some((x) => x.d === 2) ? "quavers are mixed with shorter or dotted notes" : "there are notes that are not plain quavers") + ", so use " + ones + ". Start a new beam on each beat." + (loose ? " General rules also accept one beam over two beats, but not across the middle of 4/4." : "");
+    if (inside.length === short.length && short.length === (z - a) * 2) return name + ": all plain quavers, so one beam for all of them is allowed. " + ones + " is also right" + (ts === "3/4" ? ", and it is the safest choice, because some ABRSM guides stop at four quavers." : ".");
     return name + ": the short notes are plain quavers, but rests or longer notes break them up. One beam per beat is the safe choice.";
   });
 }
@@ -397,7 +436,7 @@ function barPlan(ts, items, beams) {
       if (j > k) say.push("Notes " + inside[k].n + "–" + inside[j].n + " follow each other with nothing in between, so they share one beam.");
       else {
         const b = inside[k - 1], c = inside[k + 1], what = (x) => x.r ? "a rest" : "a " + NAME[x.d].toLowerCase();
-        say.push("Note " + inside[k].n + " keeps its own flag, because " + (b && c ? (what(b) === what(c) ? what(b) + " is on each side of it" : what(b) + " comes before it and " + what(c) + " comes after it") : b ? what(b) + " comes before it and the " + word(ts) + " ends after it" : c ? what(c) + " comes straight after it" : "it is the only note in this " + word(ts)) + ".");
+        say.push("Note " + inside[k].n + " keeps its own flag here, because " + (b && c ? (what(b) === what(c) ? what(b) + " is on each side of it" : what(b) + " comes before it and " + what(c) + " comes after it") : b ? what(b) + " comes before it and the " + word(ts) + " ends after it" : c ? what(c) + " comes straight after it" : "it is the only note in this " + word(ts)) + ".");
       }
       k = j;
     }
@@ -470,11 +509,11 @@ function shape(ts, beats) {
 }
 const playBeat = (g) => fillBeat(g, 5).map((x) => x.d);
 const silentBeats = (ts, list) => shape(ts, TS[ts].map((g, i) => list.includes(i) ? [-g] : playBeat(g)));
-const COMP = ["6/8", "9/8", "12/8"], SIMP = ["2/4", "3/4", "4/4"], IRR = ["5/8 (2+3)", "5/8 (3+2)", "7/8 (2+2+3)"];
+const COMP = ["6/8", "9/8", "12/8"], SIMP = ["2/4", "3/4", "4/4"], IRR = ["5/8 (2+3)", "5/8 (3+2)", "7/8 (2+2+3)", "7/8 (3+2+2)"];
 const DEATH_RESTS = [
   { n: "the empty bar", w: "A semibreve rest means “this whole bar is silent”, even when the bar isn’t worth a semibreve. The only exception to that exception is 4/2, where an empty bar takes a breve rest.", f: () => ({ ts: Math.random() < 0.45 ? "4/2" : pick(Object.keys(TS)), notes: [] }) },
-  { n: "3/4 has no halves", w: "Two silent beats in 3/4 take two crotchet rests, never a minim rest. In 4/4 a minim rest works because it fills half the bar. A 3/4 bar has no half that starts on a beat.", f: () => silentBeats("3/4", pick([[0, 1], [1, 2]])) },
-  { n: "9/8 has no halves", w: "Two silent beats in 9/8 take two dotted crotchet rests, never a dotted minim rest. The dotted minim rest only works in 12/8, where it fills half the bar.", f: () => silentBeats("9/8", pick([[0, 1], [1, 2]])) },
+  { n: "3/4 has no halves", g: "General rules also accept a minim rest on beats 1–2, because beat 1 is strong.", w: "Two silent beats in 3/4 take two crotchet rests, never a minim rest. In 4/4 a minim rest works because it fills half the bar. A 3/4 bar has no half that starts on a beat.", f: () => silentBeats("3/4", pick([[0, 1], [1, 2]])) },
+  { n: "9/8 has no halves", g: "General rules also accept a dotted minim rest on beats 1–2, because beat 1 is strong.", w: "Two silent beats in 9/8 take two dotted crotchet rests, never a dotted minim rest. The dotted minim rest only works in 12/8, where it fills half the bar.", f: () => silentBeats("9/8", pick([[0, 1], [1, 2]])) },
   { n: "the middle of the bar", w: "Beats 2 and 3 can never share a rest, because that hides the middle of the bar. Beats 1–2 or 3–4 can share one, even though the silence is just as long.", f: () => silentBeats(pick(["4/4", "12/8"]), [1, 2]) },
   { n: "two beats may share a rest", w: "Normally each silent beat gets its own rest. In 4/4 and 12/8, beats 1–2 or 3–4 are the exception: one rest fills that half of the bar.", f: () => silentBeats(pick(["4/4", "12/8"]), pick([[0, 1], [2, 3]])) },
   { n: "three silent beats", w: "Three beats never take one rest here. Use the shared rest for the half that is completely silent, and a one-beat rest for the beat left over. The order changes with where the silence starts.", f: () => silentBeats(pick(["4/4", "12/8"]), pick([[0, 1, 2], [1, 2, 3]])) },
@@ -490,7 +529,7 @@ const DEATH_RESTS = [
     b[i + 1] = s ? [1, 1, -2] : [1, -2, 1];
     return shape(ts, b);
   } },
-  { n: "the mirror", w: "Three silent semiquavers flip with their position. Before a note: quaver rest, then semiquaver rest. After a note: semiquaver rest, then quaver rest.", f: () => {
+  { n: "the mirror", g: "General rules also accept one dotted quaver rest before the note.", w: "Three silent semiquavers flip with their position. Before a note: quaver rest, then semiquaver rest. After a note: semiquaver rest, then quaver rest.", f: () => {
     const ts = pick(SIMP), b = TS[ts].map(() => playBeat(4)), i = Math.floor(Math.random() * (b.length - 1));
     b[i] = [-3, 1];
     b[i + 1] = [1, -3];
@@ -511,7 +550,7 @@ const DEATH_GROUPS = [
     const q4 = [[2, 2], [2, 2]], m = [pick(MIX), pick(MIX)];
     return ["4/4", Math.random() < 0.5 ? q4.concat(m) : m.concat(q4)];
   } },
-  { n: "one beam for the whole bar", w: "A 2/4 or 3/4 bar made only of plain quavers may use one single beam. It crosses every beat, and it’s allowed because all the notes are equal.", f: () => {
+  { n: "one beam for the whole bar", g: "", w: "A 2/4 or 3/4 bar made only of plain quavers may use one single beam. It crosses every beat, and it’s allowed because all the notes are equal. One beam per beat is also right.", f: () => {
     const ts = pick(["2/4", "3/4"]);
     return [ts, TS[ts].map(() => [2, 2])];
   } },
@@ -524,7 +563,7 @@ const DEATH_GROUPS = [
     const ts = pick(IRR);
     return [ts, TS[ts].map((g) => Array(g / 2).fill(2))];
   } },
-  { n: "semiquavers cancel it", w: "It looks like the four-quaver exception, but one of the beats has semiquavers. That cancels the exception, so each beat gets its own beam.", f: () => {
+  { n: "semiquavers cancel it", g: "General rules also accept one beam over the two beats.", w: "It looks like the four-quaver exception, but one of the beats has semiquavers. That cancels the exception, so each beat gets its own beam.", f: () => {
     const h = () => {
       const a = [[2, 2], pick([[2, 1, 1], [1, 1, 2]])];
       return Math.random() < 0.5 ? a : a.reverse();
@@ -546,16 +585,16 @@ const DEATH_GROUPS = [
   } }
 ];
 function deathRests(set) {
-  const ok = levelTS(set, 6), any = ok.length > 4;
+  const ok = levelTS(set, 6), any = set === "Mixed" || set === "Note position";
   for (; ; ) {
     const e = pick(DEATH_RESTS), q = e.f();
     if (q.ts === "4/2" ? !any : !ok.includes(q.ts)) continue;
-    return { ts: q.ts, notes: q.notes, ex: { n: e.n, w: e.w } };
+    return { ts: q.ts, notes: q.notes, ex: { n: e.n, w: e.w, g: e.g } };
   }
 }
 function deathGroup() {
   const e = pick(DEATH_GROUPS), [ts, b] = e.f();
-  return { ts, it: [].concat(...b).map((d) => d < 0 ? { d: -d, r: 1 } : { d }), ex: { n: e.n, w: e.w } };
+  return { ts, it: [].concat(...b).map((d) => d < 0 ? { d: -d, r: 1 } : { d }), ex: { n: e.n, w: e.w, g: e.g } };
 }
 // Beam by beat, then join beats wherever the rules allow it
 function fewestBeams(ts, it) {
@@ -563,11 +602,12 @@ function fewestBeams(ts, it) {
   for (let i = 0; i + 1 < it.length; i++) {
     if (bm[i] || !beamable(it[i]) || !beamable(it[i + 1])) continue;
     bm[i] = true;
-    if (!judgeBeams(ts, it, bm).every((r) => r.ok)) bm[i] = false;
+    if (!strictly(() => judgeBeams(ts, it, bm).every((r) => r.ok))) bm[i] = false;
   }
   return bm;
 }
 function deathChallenge(ts) {
+  if (!SIMP.concat(COMP, IRR).includes(ts)) return makeChallenge(ts, 5);
   for (; ; ) {
     let g;
     if (Math.random() < 0.5) g = deathGroup();
@@ -605,7 +645,7 @@ function freshest(past, make1, keyOf1, kindOf) {
   if (past.length > 120) past.shift();
   return best[0];
 }
-const exBox = (e) => e ? '<div class="why"><b>The exception: ' + e.n + "</b><br>" + e.w + "</div>" : "";
+const exBox = (e) => e ? '<div class="why"><b>The exception: ' + e.n + "</b><br>" + e.w + (loose && e.g ? " " + e.g : "") + "</div>" : "";
 function makeGroup(l = 4) {
   if (l === 6) return deathGroup();
   if (l === 5) for (; ; ) {
@@ -615,7 +655,7 @@ function makeGroup(l = 4) {
   for (; ; ) {
     const ts = pick(levelTS("All", l)), it = [].concat(...TS[ts].map((g) => l > 2 && Math.random() < 0.15 ? [{ d: g, r: 1 }] : fillBeat(g, l)));
     const P = starts(it), need = [0, 2, 2, 3, 4, Math.floor(sum(TS[ts]) * 0.4)][l];
-    if (autoBeam(ts, it).filter(Boolean).length >= need && it.length <= 16 && judgeRests(ts, it).every((r) => r.ok) && it.every((x, i) => x.r || noteRule(ts, P[i], x.d).ok)) return { ts, it };
+    if (autoBeam(ts, it).filter(Boolean).length >= need && it.length <= 16 && strictly(() => judgeRests(ts, it).every((r) => r.ok)) && it.every((x, i) => x.r || noteRule(ts, P[i], x.d).ok)) return { ts, it };
   }
 }
 const keyOf = (x) => x.d + (x.r ? "r" : "n");
@@ -699,9 +739,9 @@ function judgeChallenge(ch, it) {
       });
       if (!full(g, i)) h += '<rect x="'.concat(X(p) + 1, '" y="54" width="').concat((g[1] - p) * u - 2, '" height="52" rx="4" fill="none" stroke="').concat(i === c ? "var(--felt)" : "var(--line)", '" stroke-width="2" stroke-dasharray="5 4"/>');
     });
-    if (lev() >= 5) h = engraveRests();
+    if (lev() >= 5 || /^[57]\/4/.test(q.ts)) h = engraveRests();
     $("bar").innerHTML = h;
-    $("ask").textContent = q.ts.replace(/\+/g, " + ") + (lev() >= 5 ? ": add the correct rest or rests at " + (G.length > 1 ? "each place" : "the place") + " marked *" + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : ": fill the silence with rests");
+    $("ask").textContent = q.ts.replace(/\+/g, " + ") + (lev() >= 5 ? ": add the correct rest or rests at " + (G.length > 1 ? "each place" : "the place") + " marked *" + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : ": fill the silence with rests" + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : ""));
     let o = msg || "<p>Tap a rest to put it at the start of the dashed box. Press Check when the bar is full.</p>";
     if (res) {
       let k = 0;
@@ -741,10 +781,10 @@ function judgeChallenge(ch, it) {
     $("show").textContent = F && !C ? "Show beams" : "Show answer";
     $("kn").setAttribute("aria-pressed", kind === "n");
     $("kr").setAttribute("aria-pressed", kind === "r");
-    const breve = !free() && lev() === 6, k = F && kind === "n" ? "n" : breve ? "b" : "r";
+    const breve = !free() && lev() === 6, k = (F && kind === "n" ? "n" : breve ? "b" : "r") + (loose ? "g" : "");
     if ($("keys").dataset.k !== k) {
       $("keys").dataset.k = k;
-      $("keys").innerHTML = (k === "n" ? [16, 12, 8, 6, 4, 3, 2, 1] : breve ? [32, 16, ...SIZES] : [16, ...SIZES]).map((d) => '<button data-d="'.concat(d, '"><svg viewBox="').concat(k === "n" ? "-20 -33 40 46" : "-20 -22 40 46", '" fill="currentColor" aria-hidden="true">').concat(k === "n" ? note2(d) : R[d], "</svg>").concat(NAME[d], "</button>")).join("");
+      $("keys").innerHTML = (k[0] === "n" ? [16, 12, 8, 6, 4, 3, 2, 1] : (breve ? [32, 16] : [16]).concat(loose ? [12, 8, 6, 4, 3, 2, 1] : SIZES)).map((d) => '<button data-d="'.concat(d, '"><svg viewBox="').concat(k[0] === "n" ? "-20 -33 40 46" : "-20 -22 40 46", '" fill="currentColor" aria-hidden="true">').concat(k[0] === "n" ? note2(d) : R[d], "</svg>").concat(NAME[d], "</button>")).join("");
     }
     $("score").textContent = F && !C ? "Freestyle isn’t scored without a challenge" : total ? "".concat(right, " of ").concat(total, " right on the first check") : "No answers checked yet";
     $("beambox").hidden = !free() || !beamPairs().length;
@@ -791,9 +831,9 @@ function judgeChallenge(ch, it) {
       }
     });
     if (end < L) h += '<rect x="'.concat(X(end) + 1, '" y="54" width="').concat((L - end) * u - 2, '" height="52" rx="4" fill="none" stroke="var(--felt)" stroke-width="2" stroke-dasharray="5 4"/>');
-    if (lev() >= 5) h = engraveFree(col, runs);
+    if (lev() >= 5 || /^[57]\/4/.test(fts)) h = engraveFree(col, runs);
     $("bar").innerHTML = h;
-    $("ask").textContent = set === "Grouping" ? "".concat(fts.replace(/\+/g, " + "), lev() === 6 ? ": use the fewest beams the rules allow" : ": beam these notes correctly") + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : "".concat(fts.replace(/\+/g, " + "), ": ").concat(ch ? "".concat(ch.exact ? "use exactly" : "use at least", " ").concat(listOf(Object.keys(ch.need).map((k) => say1(k, ch.need[k])))) : "build your own bar") + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "");
+    $("ask").textContent = set === "Grouping" ? "".concat(fts.replace(/\+/g, " + "), ": beam these notes correctly") + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : "".concat(fts.replace(/\+/g, " + "), ": ").concat(ch ? "".concat(ch.exact ? "use exactly" : "use at least", " ").concat(listOf(Object.keys(ch.need).map((k) => say1(k, ch.need[k])))) : "build your own bar") + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "");
     let o = msg || (set === "Grouping" ? "<p>Tap the first note of a group, then the last one. Everything between them is beamed together. Tap the same note twice to separate it.</p>" : "<p>Add notes and rests until the bar is full. To beam short notes, tap the first one, then the last one.</p>");
     if (fr) {
       const wrong = fr.filter((r) => !r.ok), ok = !wrong.length, li = (r) => {
@@ -801,7 +841,7 @@ function judgeChallenge(ch, it) {
         const one = r.a === r.z, t = one ? "".concat(r.a + 1, ". ").concat(NAME[it[r.a].w ? 16 : it[r.a].d], " ").concat(it[r.a].r ? "rest" : "note") : "Notes ".concat(r.a + 1, "–").concat(r.z + 1, ", ").concat(r.miss ? "not beamed" : "beamed");
         return '<li class="'.concat(r.ok ? "ok" : "bad", '"><b>').concat(t, ": ").concat(r.ok ? "right" : "wrong", "</b><br>").concat(it[r.a].w ? r.why : r.ok ? cap(reach(fts, P[r.a], P[r.z] + it[r.z].d - P[r.a])) + ". " + r.why + (one && it[r.a].r ? " " + subWhy(fts, P[r.a], it[r.a].d, true) : "") : steps3(fts, P[r.a], P[r.z] + it[r.z].d - P[r.a], one ? it[r.a].r ? "This rest" : "This note" : "These notes", r.why), "</li>");
       };
-      o = "<h2>".concat(msg || (ok ? "Correct" : "Not yet"), "</h2>") + exBox(gex) + (ok && !fr.length ? "<p>Every note shows the beats clearly, and nothing needs a beam.</p>" : "") + "<ol>".concat(wrong.concat(fr.filter((r) => r.ok)).map(li).join(""), "</ol>") + (it[0].w ? "" : barPlan(fts, it.map((x, i) => ({ p: P[i], d: x.d, r: x.r, n: i + 1 })), true).replace(/ [1 +]+ is also right\./g, (s) => set === "Grouping" && lev() === 6 ? " This question wants the fewest beams, so use one." : s));
+      o = "<h2>".concat(msg || (ok ? "Correct" : "Not yet"), "</h2>") + exBox(gex) + (ok && !fr.length ? "<p>Every note shows the beats clearly, and nothing needs a beam.</p>" : "") + "<ol>".concat(wrong.concat(fr.filter((r) => r.ok)).map(li).join(""), "</ol>") + (it[0].w ? "" : barPlan(fts, it.map((x, i) => ({ p: P[i], d: x.d, r: x.r, n: i + 1 })), true));
     }
     $("out").innerHTML = o;
     snap();
@@ -860,9 +900,6 @@ function judgeChallenge(ch, it) {
     const P = starts(it);
     msg = "";
     fr = [...it.map((x, i) => x.r ? null : { a: i, z: i, ...noteRule(fts, P[i], x.d) }).filter((r) => r && !r.ok), ...judgeRests(fts, it), ...judgeBeams(fts, it, bm)];
-    if (set === "Grouping" && lev() === 6) fewestBeams(fts, it).forEach((b, i) => {
-      if (b && !bm[i] && isStart(fts, P[i + 1])) fr.push({ a: i, z: i + 1, miss: 1, ok: 0, why: "All the notes here are plain quavers, so these beats may share a beam. Your beams are legal, but this question wants the fewest." });
-    });
     if (ch && set === "Freestyle") fr.unshift(judgeChallenge(ch, it));
     if ((set === "Grouping" || ch) && !counted) {
       counted = true;
@@ -880,7 +917,7 @@ function judgeChallenge(ch, it) {
       msg = "The answer";
       return draw2();
     }
-    bm = set === "Grouping" && lev() === 6 ? fewestBeams(fts, it) : autoBeam(fts, it);
+    bm = set === "Grouping" && lev() === 6 && loose ? fewestBeams(fts, it) : autoBeam(fts, it);
     counted = true;
     fr = null;
     if (fend() < sum(TS[fts])) return say("Beamed by beat so far. Fill the bar to check it all.");
@@ -1059,15 +1096,19 @@ function judgeChallenge(ch, it) {
       const z = items[i + 1];
       x.join = beamable(x) && beamable(z) && x.p + x.d === z.p && !isStart(q.ts, z.p);
     });
-    return engrave(q.ts, items, boxes, res ? [] : G.filter((g, i) => !(put[i] || []).length).map((g) => g[0]), !!res, null);
+    return engrave(q.ts, items, boxes, res ? [] : G.filter((g, i) => !(put[i] || []).length).map((g) => g[0]), !!res || lev() < 5 && $("beats").checked, null);
   }
   function engraveFree(col, runs) {
     const P = starts(it), end = fend(), L = sum(TS[fts]);
     const items = it.map((x, i) => ({ p: P[i], d: x.d, r: x.r, w: x.w, col: col(i), num: i + 1, join: runs.some((k) => i >= k[0] && i < k[1]) }));
-    return engrave(fts, items, end < L ? [{ a: end, z: L, cur: true }] : [], [], !!fr, sel);
+    return engrave(fts, items, end < L ? [{ a: end, z: L, cur: true }] : [], [], !!fr || lev() < 5 && $("beats").checked, sel);
   }
   var note = note2, draw = draw2, chrome = chrome2, drawF = drawF2, tapNote = tapNote2, addF = addF2, checkF = checkF2, showF = showF2, freshF = freshF2, split = split2, move = move2, fresh = fresh2;
   const $ = (i) => document.getElementById(i);
+  try {
+    loose = localStorage.getItem("rest-rules") === "general";
+  } catch (e) {
+  }
   let set = "Note position", q = { ts: "4/4", notes: [{ p: 4, d: 8 }] }, put = [], res = null, msg = "", right = 0, total = 0, counted = false;
   try {
     const s = localStorage.getItem("rest-mode");
@@ -1084,6 +1125,7 @@ function judgeChallenge(ch, it) {
     1: hook(-5) + '<g transform="translate(-3 10)">'.concat(hook(-5), '</g><path d="M6-8-2 20" stroke="currentColor" stroke-width="1.8"/>')
   };
   R[32] = '<path d="M-6-10h12v10h-12z"/><path d="M-11-10h22M-11 0h22" stroke="currentColor"/>';
+  R[3] = R[2] + dot;
   R[12] = R[8] + dot;
   R[6] = R[4] + dot;
   const flag = (y) => '<path d="M5 '.concat(y, 'c1 8 10 9 6 20 1-8-3-10-6-12z"/>');
@@ -1094,7 +1136,7 @@ function judgeChallenge(ch, it) {
   const cur = () => gaps(q).findIndex((g, i) => !full(g, i));
   const snap = () => {
     var _a2, _b2, _c2;
-    (_c2 = (_b2 = (_a2 = window.claude) == null ? void 0 : _a2.hot) == null ? void 0 : _b2.snapshot) == null ? void 0 : _c2.call(_b2, () => ({ set, q, put, right, total, counted, fts, it, bm, kind, ch, lv, look, gex }));
+    (_c2 = (_b2 = (_a2 = window.claude) == null ? void 0 : _a2.hot) == null ? void 0 : _b2.snapshot) == null ? void 0 : _c2.call(_b2, () => ({ set, q, put, right, total, counted, fts, it, bm, kind, ch, lv, look, gex, loose }));
   };
   const LABEL = { "Note position": "Where the note lands", Mixed: "Mixed bars" };
   const LEVELS = ["No challenge", "Very easy", "Easy", "Medium", "Hard", "Extreme", "Death"];
@@ -1150,6 +1192,39 @@ function judgeChallenge(ch, it) {
     }
     tintBar();
   };
+  const scores = { abrsm: [0, 0], general: [0, 0] };
+  const showRules = () => {
+    document.querySelectorAll("#ruleset button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === "general" === loose));
+    $("ruleline").textContent = loose ? "Less strict. Also accepts looser notation that you may see in real music." : "Strict. Use this one for your exam.";
+    $("fts").innerHTML = allTS().map((x) => "<option>" + x + "</option>").join("");
+  };
+  // Switching keeps the same bar and marks it again, so you can compare the two rule sets
+  $("ruleset").onclick = (e) => {
+    const v = e.target.dataset.v;
+    if (!v || v === "general" === loose) return;
+    scores[loose ? "general" : "abrsm"] = [right, total];
+    loose = v === "general";
+    [right, total] = scores[v];
+    try {
+      localStorage.setItem("rest-rules", v);
+    } catch (e2) {
+    }
+    showRules();
+    if (free() ? !allTS().includes(fts) : q.ts !== "4/2" && !allTS().includes(q.ts)) return fresh();
+    const shown = free() ? fr : res;
+    msg = "";
+    counted = counted || !!shown;
+    if (!loose && (free() ? it.some((x) => x.r && x.d === 3) : put.some((a) => a && a.includes(3)))) {
+      if (set === "Freestyle") it = it.filter((x) => !(x.r && x.d === 3));
+      else put = [];
+      bm = [];
+      res = fr = null;
+      msg = "<p>The dotted quaver rest is only in General rules, so it was taken out.</p>";
+    } else if (shown && free()) return checkF2();
+    else if (shown) res = gaps(q).map((g, i) => judge(q, g, put[i]));
+    draw2();
+  };
+  showRules();
   $("looks").onclick = (e) => e.target.dataset.v && theme(e.target.dataset.v);
   $("tints").onclick = (e) => {
     const b = e.target.closest("button");
@@ -1345,6 +1420,8 @@ function judgeChallenge(ch, it) {
         lv = d.lv || lv;
         look = d.look || look;
         gex = d.gex || null;
+        if (d.loose !== undefined) loose = d.loose;
+        showRules();
       }
       guides();
     } else {
