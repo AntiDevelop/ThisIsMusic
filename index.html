@@ -83,7 +83,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div class="acts" id="mv"><button id="left">← Move note</button><button id="right">Move note →</button></div>
 <div class="keys" id="keys" role="group" aria-label="Rests to place"></div>
 <div class="acts"><button id="check">Check</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="show">Show answer</button><button id="next">Next bar</button></div>
-<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 20</span></div>
+<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 21</span></div>
 <div id="out" aria-live="polite"></div>
 <section class="compare" id="beat"><h2>What is a beat?</h2>
 <p>A beat is the steady pulse you tap your foot to. Notes can be faster or slower than the beat, but the taps stay even. (5/8 and 7/8 are the exception: they mix short and long taps.) The time signature tells you how long each beat is.</p>
@@ -544,44 +544,71 @@ const DEATH_RESTS = [
   } },
   { n: "7/8 never shares", w: "The two groups of 2 look like half of a 4/4 bar, but 7/8 has no halves. Each silent group takes its own crotchet rest, not one minim rest.", f: () => silentBeats("7/8 (2+2+3)", [0, 1]) }
 ];
-const MIX = [[1, 1, 1, 1], [2, 1, 1], [1, 1, 2], [3, 1]];
+// Beats that mix notes and rests (minus means a rest), for crotchet beats and for 3-quaver beats
+const MIX4 = [[2, -1, 1], [1, -1, 2], [-2, 1, 1], [1, 1, -2], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, 2], [2, 1, -1], [3, -1], [-1, 1, 1, 1]];
+const MIX6 = [[1, 1, 1, -1, 2], [2, 1, -1, 1, 1], [1, -1, 2, 2], [1, 1, -1, 1, 2], [2, 2, -2], [-2, 2, 2], [-2, 1, 1, 2], [2, -2, 1, 1], [1, 1, 2, -2], [-4, 1, 1]];
+const REAL4 = [[1, 1, 1, 1], [2, 1, 1], [1, 1, 2], [3, 1]];
+const flip = (a) => Math.random() < 0.5 ? a : a.slice().reverse();
+// Put the beats in s at random places and fill the others from list
+const placeBeats = (n, s, list) => {
+  const b = Array(n).fill(0).map(() => pick(list)), at0 = Array(n).fill(0).map((x, i) => i).sort(() => Math.random() - 0.5);
+  s.forEach((x, i) => b[at0[i]] = x);
+  return b;
+};
 const DEATH_GROUPS = [
-  { n: "four plain quavers", w: "Normally each beat gets its own beam. Four plain quavers in beats 1–2 or 3–4 are the exception and may share one. The other half has semiquavers or dotted quavers, so it stays 1 + 1.", f: () => {
-    const q4 = [[2, 2], [2, 2]], m = [pick(MIX), pick(MIX)];
+  { n: "four plain quavers", w: "Normally each beat gets its own beam. Four plain quavers in beats 1–2 or 3–4 of 4/4 are the exception and may share one. The other half has rests or semiquavers, so it stays 1 + 1.", f: () => {
+    const q4 = [[2, 2], [2, 2]], m = flip([pick(MIX4), pick(REAL4.concat(MIX4))]);
     return ["4/4", Math.random() < 0.5 ? q4.concat(m) : m.concat(q4)];
   } },
-  { n: "one beam for the whole bar", g: "", w: "A 2/4 or 3/4 bar made only of plain quavers may use one single beam. It crosses every beat, and it’s allowed because all the notes are equal. One beam per beat is also right.", f: () => {
-    const ts = pick(["2/4", "3/4"]);
-    return [ts, TS[ts].map(() => [2, 2])];
+  { n: "two beats out of three", w: "Two full beats of plain quavers in 3/4 may share one beam, even when the third beat has rests or semiquavers. One beam per beat is also right, and it is the safest choice.", f: () => ["3/4", flip([[2, 2], [2, 2], pick([[-4], [-2, 1, 1], [1, 1, -2], [1, -1, 1, 1], [1, 1, -1, 1], [2, 1, -1], [-1, 1, 1, 1]])])] },
+  { n: "a rest cancels the long beam", w: "It looks like a bar of plain quavers that could share one beam. A rest sits in the run, so the long beam stops there. Only the quavers on the same side of the rest can be joined.", f: () => {
+    const ts = pick(SIMP);
+    return [ts, placeBeats(TS[ts].length, [pick([[-2, 2], [2, -2]]), [2, 2]], [[2, 2], [2, 2], [-2, 2], [2, -2]])];
   } },
-  { n: "the wall in the middle", w: "Plain quavers may share a beam across beats in 4/4, but never from beat 2 into beat 3. The middle of the bar must always show.", f: () => ["4/4", pick([[[4], [2, 2], [2, 2], [4]], [[2, 2], [2, 2], [2, 2], [2, 2]], [[-4], [2, 2], [2, 2], [4]]])] },
-  { n: "compound time ignores it", w: "Plain quavers may share a beam across beats only in 2/4, 3/4 and 4/4. In 6/8, 9/8 and 12/8, even equal quavers get a new beam on every beat.", f: () => {
-    const ts = pick(COMP);
-    return [ts, TS[ts].map(() => [2, 2, 2])];
-  } },
-  { n: "uneven groups ignore it", w: "The notes are all plain quavers, but 5/8 and 7/8 have uneven groups. Each group keeps its own beam so you can see the 2s and the 3.", f: () => {
-    const ts = pick(IRR);
-    return [ts, TS[ts].map((g) => Array(g / 2).fill(2))];
-  } },
-  { n: "semiquavers cancel it", g: "General rules also accept one beam over the two beats.", w: "It looks like the four-quaver exception, but one of the beats has semiquavers. That cancels the exception, so each beat gets its own beam.", f: () => {
-    const h = () => {
-      const a = [[2, 2], pick([[2, 1, 1], [1, 1, 2]])];
-      return Math.random() < 0.5 ? a : a.reverse();
-    };
-    return ["4/4", h().concat(Math.random() < 0.5 ? h() : [[4], [4]])];
-  } },
-  { n: "the off-beat quaver", w: "The quaver in semiquaver–quaver–semiquaver starts off the beat and crosses the half-beat. A rest there would have to split, but the notes still share one beam, because they’re all in one beat.", f: () => {
-    const ts = pick(SIMP), b = TS[ts].map(() => pick([[1, 2, 1], [1, 2, 1], [1, 1, 2], [4]]));
-    b[Math.floor(Math.random() * b.length)] = [1, 2, 1];
+  { n: "the wall in the middle", w: "Plain quavers may share a beam across beats in 4/4, but never from beat 2 into beat 3. Rests around the quavers don’t move that wall. The middle of the bar must always show.", f: () => ["4/4", pick([[[-4], [2, 2], [2, 2], [4]], [[4], [2, 2], [2, 2], [-4]], [[-2, 2], [2, 2], [2, 2], [2, -2]], [[-4], [2, 2], [2, 2], [-4]], [[2, -2], [2, 2], [2, 2], [-2, 2]], [[-2, 2], [2, 2], [2, 2], [4]]])] },
+  { n: "neighbours in different beats", w: "Two quavers stand side by side with rests around them, so they look like a pair. They belong to different beats, so a beam between them would hide where the new beat starts. Each keeps its own flag.", f: () => {
+    const ts = pick(["2/4", "4/4", "4/4", "3/4"].concat(COMP)), n = TS[ts].length, six = TS[ts][0] === 6, i = ts === "4/4" ? pick([0, 1, 2]) : Math.floor(Math.random() * (n - 1));
+    const b = TS[ts].map(() => pick(six ? MIX6 : MIX4));
+    b[i] = six ? pick([[-4, 2], [1, 1, -2, 2]]) : [-2, 2];
+    b[i + 1] = six ? pick([[2, -2, -2], [2, -2, 2]]) : [2, -2];
     return [ts, b];
   } },
-  { n: "a rest breaks the beat", w: "Notes in one beat normally share a beam. Here a rest sits between them, so the beam stops, even though the beat hasn’t finished.", f: () => {
-    const ts = pick(COMP), S = [[1, 1, 1, -1, 2], [2, 1, -1, 1, 1], [1, -1, 2, 2], [1, 1, -1, 1, 2]];
-    return [ts, TS[ts].map((g, i) => i ? pick(S.concat([[-2, 1, 1, 2]])) : pick(S))];
+  { n: "a rest on the beat", w: "The beat starts with a rest, so its first note comes late. That doesn’t join it to the beat before. The late notes still share a beam with each other, because they’re all inside one beat.", f: () => {
+    const ts = pick(SIMP), n = TS[ts].length, late = [[-1, 1, 1, 1], [-1, 1, 2], [-2, 1, 1], [-1, 2, 1]], b = TS[ts].map(() => pick(REAL4.concat(late)));
+    b[1 + Math.floor(Math.random() * (n - 1))] = pick(late);
+    return [ts, b];
   } },
-  { n: "6/8 and 3/4 twins", w: "These exact notes fit both 6/8 and 3/4. In 6/8 the beams show 2 beats, and in 3/4 they show 3. The time signature is the only clue.", f: () => {
-    const x = pick([[1, 1, 2, 2, 2, 1, 1, 2], [2, 1, 1, 2, 2, 1, 1, 2]]);
+  { n: "compound time ignores it", w: "Plain quavers may share a beam across beats only in 2/4, 3/4 and 4/4. In 6/8, 9/8 and 12/8, even equal quavers get a new beam on every beat, and a rest can split them again inside it.", f: () => {
+    const ts = pick(COMP);
+    return [ts, placeBeats(TS[ts].length, [pick([[-2, 2, 2], [2, 2, -2], [2, -2, 2]]), [2, 2, 2]], [[2, 2, 2], [-2, 2, 2], [2, 2, -2], [-6]])];
+  } },
+  { n: "uneven groups ignore it", w: "The notes are all plain quavers, but 5/8 and 7/8 have uneven groups. Each group keeps its own beam so you can see the 2s and the 3. A rest counts as part of its group.", f: () => {
+    const ts = pick(IRR), b = TS[ts].map((g) => g === 4 ? pick([[2, 2], [2, 2], [-2, 2], [2, -2]]) : pick([[2, 2, 2], [-2, 2, 2], [2, 2, -2], [2, -2, 2]]));
+    return [ts, b];
+  } },
+  { n: "semiquavers cancel it", g: "General rules also accept one beam over two beats when no rest is in the way.", w: "It looks like the four-quaver exception, but one of the beats has semiquavers. That cancels the exception, so each beat gets its own beam.", f: () => {
+    const h = flip([[2, 2], pick([[2, 1, 1], [1, 1, 2], [1, 1, 1, 1]])]), o = flip([pick(MIX4), pick([[2, 2], [-4], [4], [2, 1, 1]])]);
+    return ["4/4", Math.random() < 0.5 ? h.concat(o) : o.concat(h)];
+  } },
+  { n: "the off-beat quaver", w: "The quaver between two semiquavers starts off the beat and crosses the half-beat. A rest there would have to split, but the notes still share one beam, because they’re all in one beat.", f: () => {
+    const ts = pick(SIMP);
+    return [ts, placeBeats(TS[ts].length, [[1, 2, 1], pick([[-1, 2, 1], [1, 2, -1]])], MIX4.concat([[1, 2, 1], [4]]))];
+  } },
+  { n: "a rest breaks the beat", w: "Notes in one beat normally share a beam. Here a rest sits between them, so the beam stops, even though the beat hasn’t finished. Some guides also allow a beam to pass over a short rest, but this trainer always stops it.", f: () => {
+    const ts = pick(COMP.concat("3/4", "4/4")), six = TS[ts][0] === 6, S = six ? [[1, 1, 1, -1, 2], [2, 1, -1, 1, 1], [1, 1, -1, 1, 2], [1, 1, -2, 1, 1]] : [[1, -1, 1, 1], [1, 1, -1, 1], [2, -1, 1]];
+    return [ts, placeBeats(TS[ts].length, [pick(S)], six ? MIX6 : MIX4)];
+  } },
+  { n: "a whole silent half", w: "One rest may cover two beats here, because it fills exactly half the bar. The notes in the other half don’t copy it: they follow the beam rules, so check whether they’re all plain quavers.", f: () => {
+    const ts = pick(["4/4", "4/4", "12/8"]), six = ts === "12/8", n = six ? [pick(MIX6), pick([[2, 2, 2], [1, 1, 2, 2], [2, 1, 1, 2]])] : pick([[[2, 2], [2, 2]], [[2, 2], pick(REAL4)], [pick(REAL4), [2, 2]], [pick(MIX4), pick(REAL4)]]), r = [[six ? -12 : -8]];
+    return [ts, Math.random() < 0.5 ? r.concat(n) : n.concat(r)];
+  } },
+  { n: "6/8 and 3/4 twins", w: "These exact notes and rests fit both 6/8 and 3/4. In 6/8 the beams show 2 beats, and in 3/4 they show 3. The time signature is the only clue.", f: () => {
+    const x = pick([[1, 1, 2, -2, 2, 1, 1, 2], [2, 1, 1, -2, 2, 1, 1, 2], [1, 1, 2, 2, -2, 1, 1, 2], [2, 1, 1, 2, -2, 1, 1, 2], [-2, 1, 1, 2, 2, 1, 1, 2], [1, 1, 2, 2, 2, 1, 1, -2]]);
     return [pick(["6/8", "3/4"]), [x]];
+  } },
+  { n: "5/8 twins", w: "These exact notes and rests fit both 2 + 3 and 3 + 2. Only the grouping at the top tells you where the second group starts, and the beams move with it.", f: () => {
+    const x = pick([[2, 1, 1, -2, 2, 2], [1, 1, 2, 2, -2, 2], [-2, 2, 2, 1, 1, 2], [1, 1, 2, 2, 2, -2], [2, -2, 2, 1, 1, 2], [-1, 1, 2, 2, 1, 1, 2]]);
+    return [pick(["5/8 (2+3)", "5/8 (3+2)"]), [x]];
   } }
 ];
 function deathRests(set) {
@@ -593,8 +620,14 @@ function deathRests(set) {
   }
 }
 function deathGroup() {
-  const e = pick(DEATH_GROUPS), [ts, b] = e.f();
-  return { ts, it: [].concat(...b).map((d) => d < 0 ? { d: -d, r: 1 } : { d }), ex: { n: e.n, w: e.w, g: e.g } };
+  for (; ; ) {
+    const e = pick(DEATH_GROUPS), [ts, b] = e.f(), it = [].concat(...b).map((d) => d < 0 ? { d: -d, r: 1 } : { d }), P = starts(it);
+    // Every Death bar mixes notes and rests, and the printed rests must be correct
+    if (it.length > 16 || !it.some((x) => x.r) || it.filter((x) => !x.r).length < 2) continue;
+    if (!strictly(() => judgeRests(ts, it).every((r) => r.ok)) || !it.every((x, i) => x.r || noteRule(ts, P[i], x.d).ok)) continue;
+    if (e.n !== "neighbours in different beats" && !autoBeam(ts, it).some(Boolean)) continue;
+    return { ts, it, ex: { n: e.n, w: e.w, g: e.g } };
+  }
 }
 // Beam by beat, then join beats wherever the rules allow it
 function fewestBeams(ts, it) {
