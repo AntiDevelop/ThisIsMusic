@@ -55,7 +55,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 .keys button{background:var(--bg);color:var(--ink);border:0;border-radius:0;box-shadow:0 0 0 1px var(--line);display:grid;justify-items:center;padding:2px 2px 8px;font-size:14px;line-height:1.15;min-height:92px;align-content:space-between}
 .keys button:active{background:var(--soft)}.keys button:focus-visible{outline-offset:-3px}
 .keys svg{width:44px;height:50px}
-@media(min-width:640px){.keys{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(min-width:640px){.keys{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #check{background:var(--felt);color:var(--on);border-color:var(--felt)}
 #check,#mv button{flex:1 1 120px}
@@ -83,7 +83,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <div class="acts" id="mv"><button id="left">← Move note</button><button id="right">Move note →</button></div>
 <div class="keys" id="keys" role="group" aria-label="Rests to place"></div>
 <div class="acts"><button id="check">Check</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="show">Show answer</button><button id="next">Next bar</button></div>
-<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 22</span></div>
+<div class="foot"><label class="tog" id="guide"><input type="checkbox" id="beats" checked> Show beat guides</label><button id="reset">Reset everything</button><span class="ver" style="margin:0">Version 23</span></div>
 <div id="out" aria-live="polite"></div>
 <section class="compare" id="beat"><h2>What is a beat?</h2>
 <p>A beat is the steady pulse you tap your foot to. Notes can be faster or slower than the beat, but the taps stay even. (5/8 and 7/8 are the exception: they mix short and long taps.) The time signature tells you how long each beat is.</p>
@@ -97,7 +97,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <tr><td>5/8, 7/8</td><td>uneven groups of 2 or 3 quavers</td><td>2, 3</td></tr>
 <tr><td>5/4, 7/4</td><td>crotchet = 2 quavers = 4 semiquavers</td><td>5, 7</td></tr></tbody></table>
 <h3>Four sizes, from big to small</h3>
-<p><b>Bar:</b> everything between two barlines.<br><b>Beat:</b> one foot tap. The beats split up the bar.<br><b>Quaver:</b> a part of a beat. The dashed lines show these.<br><b>Semiquaver:</b> half of a quaver.</p>
+<p><b>Bar:</b> everything between two barlines.<br><b>Beat:</b> one foot tap. The beats split up the bar.<br><b>Quaver:</b> a part of a beat. The dashed lines show these.<br><b>Semiquaver:</b> half of a quaver.<br><b>Demisemiquaver:</b> half of a semiquaver. A dotted semiquaver is worth three of them.</p>
 <p>In these rules, 1 + 1 means one beam for each beat. It never means one beam for each quaver.</p></section>
 <section class="compare" id="compare"><h2>Keep together or separate?</h2>
 <p>These examples follow the ABRSM rules. Beams follow the beat. Rests follow the beat and the quavers inside it. Dashed lines show the quavers inside each beat.</p>
@@ -122,13 +122,19 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 <tr><td>A silent beat in 6/4, 9/4, 12/4</td><td>One dotted minim rest</td><td>Minim + crotchet rests also accepted</td></tr>
 <tr><td>Semiquavers beamed over crotchets in 6/4</td><td>Wrong: one beam per crotchet</td><td>Accepted inside one beat</td></tr>
 <tr><td>More rests than needed</td><td>Wrong</td><td>Accepted if the beats are clear</td></tr>
-<tr><td>Dotted quaver rest</td><td>Not used: quaver, then semiquaver rest</td><td>Accepted at the start of a crotchet beat</td></tr>
+<tr><td>Dotted quaver rest at the start of a crotchet beat</td><td>Wrong: quaver, then semiquaver rest</td><td>Accepted</td></tr>
 <tr><td>Semiquavers beamed over two beats</td><td>Wrong: one beam per beat</td><td>Accepted, but not across the middle of 4/4</td></tr>
 <tr><td>7/8</td><td>2 + 2 + 3 or 3 + 2 + 2</td><td>2 + 3 + 2 as well</td></tr></tbody></table>
 <h3>The same in both</h3>
 <p>Finish the beat before starting a new rest. Never cross the middle of 4/4. In 6/8, 9/8 and 12/8, beam one beat at a time. In 6/4, 9/4 and 12/4, never beam past one dotted-minim beat; inside it, two silent crotchets at the start take a minim rest, and at the end two crotchet rests. An empty bar takes a semibreve rest, except in 4/2, which takes a breve rest.</p>
+<h3>Dotted quaver and dotted semiquaver rests</h3>
+<table class="two"><thead><tr><th>Where the silence is</th><th>Dotted quaver rest</th><th>Dotted semiquaver rest</th></tr></thead><tbody>
+<tr><td>Before a note</td><td>At the start of a crotchet beat: General only. ABRSM uses a quaver rest, then a semiquaver rest</td><td>At the start of any quaver: right in both. A semiquaver rest, then a demisemi&shy;quaver rest, is also accepted</td></tr>
+<tr><td>After a note</td><td>Wrong: semiquaver rest, then quaver rest</td><td>Wrong: demisemi&shy;quaver rest, then semiquaver rest</td></tr>
+<tr><td>In a 3-quaver beat</td><td>Always wrong: it hides a quaver</td><td>Same rule: it must start on a quaver and stay inside it</td></tr></tbody></table>
+<p>The idea is the same for both: a rest must not hide a half-beat or the start of a quaver.</p>
 <h3>Where the ABRSM side comes from</h3>
-<p>ABRSM’s syllabus lists the topics but not every detailed rule. The rules here come from <a href="https://encorepianoacademy.com/trinity-abrsm-theory-guide/abrsm-music-theory-study-guide-grade-3/">ABRSM study guides by grade</a> and <a href="https://mymusictheory.com/rhythm/grouping-and-beaming/">My Music Theory</a>. Where they disagree, this page takes the stricter answer. If your teacher or ABRSM book says something different, follow them.</p>
+<p>ABRSM’s syllabus lists the topics but not every detailed rule. The rules here come from <a href="https://encorepianoacademy.com/trinity-abrsm-theory-guide/abrsm-music-theory-study-guide-grade-3/">ABRSM study guides by grade</a> and <a href="https://mymusictheory.com/rhythm/grouping-and-beaming/">My Music Theory</a>. Where they disagree, this page takes the stricter answer. For example, My Music Theory allows dotted rests shorter than one beat, but the study guide wants a new rest for each half-beat, so the dotted quaver rest is marked wrong on the ABRSM side. We found no source that names the dotted semiquaver rest. Its rule here is worked out from those two. If your teacher or ABRSM book says something different, follow them.</p>
 <p>Not covered here: 2/2, 3/2, 3/8, triplets and other tuplets, ties, double dots, and beams over rests.</p>
 <p>This is an independent practice page. It is not made or approved by ABRSM.</p></section>
 </main>
@@ -136,7 +142,7 @@ select{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;border
 var _a, _b, _c, _d;
 const TS = { "2/4": [4, 4], "3/4": [4, 4, 4], "4/4": [4, 4, 4, 4], "6/8": [6, 6], "9/8": [6, 6, 6], "12/8": [6, 6, 6, 6], "5/8 (2+3)": [4, 6], "5/8 (3+2)": [6, 4], "7/8 (2+2+3)": [4, 4, 6], "7/8 (3+2+2)": [6, 4, 4], "5/4": [4, 4, 4, 4, 4], "7/4": [4, 4, 4, 4, 4, 4, 4], "6/4": [12, 12], "9/4": [12, 12, 12], "12/4": [12, 12, 12, 12] };
 const SETS = { "Note position": Object.keys(TS), Mixed: Object.keys(TS), Simple: ["2/4", "3/4", "4/4"], Compound: ["6/8", "9/8", "12/8", "6/4", "9/4", "12/4"], Irregular: ["5/8 (2+3)", "5/8 (3+2)", "7/8 (2+2+3)", "7/8 (3+2+2)", "5/4", "7/4"] };
-const NAME = { 16: "Semibreve", 12: "Dotted minim", 8: "Minim", 6: "Dotted crotchet", 4: "Crotchet", 3: "Dotted quaver", 2: "Quaver", 1: "Semiquaver" };
+const NAME = { 16: "Semibreve", 12: "Dotted minim", 8: "Minim", 6: "Dotted crotchet", 4: "Crotchet", 3: "Dotted quaver", 2: "Quaver", 1.5: "Dotted semiquaver", 1: "Semiquaver", 0.5: "Demisemiquaver" };
 Object.defineProperty(TS, "4/2", { value: [8, 8, 8, 8] });
 Object.defineProperty(TS, "7/8 (2+3+2)", { value: [4, 6, 4] });
 // Two rule sets. ABRSM: the stricter reading of ABRSM's syllabus and study guides. General: also accepts common looser notation.
@@ -158,7 +164,12 @@ const CROT = ["6/4", "9/4", "12/4"];
 const wide = (ts) => /^([57]|9|12)\/4/.test(ts);
 const looseRest = (ts, p, d) => loose && p === 0 && (ts === "3/4" && d === 8 || ts === "9/8" && d === 12);
 NAME[32] = "Breve";
-const SIZES = [12, 8, 6, 4, 2, 1];
+const SIZES = [12, 8, 6, 4, 2, 1.5, 1, 0.5];
+// Every rest and note on the keypad. The dotted quaver is left out of SIZES, because model answers never use that rest
+const KEYS = [16, 12, 8, 6, 4, 3, 2, 1.5, 1, 0.5];
+const dotted = (d) => d % 1.5 === 0;
+// Demisemiquavers and dotted semiquavers: anything that isn't a whole number of semiquavers
+const tiny = (x) => x.d % 1 !== 0 || x.p % 1 > 0;
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const len = (q) => sum(TS[q.ts]);
 function at(ts, p) {
@@ -172,7 +183,7 @@ function at(ts, p) {
 }
 const word = (ts) => /\+/.test(ts) ? "group" : "beat";
 function span(ts, p, d) {
-  const a = at(ts, p).i + 1, b = at(ts, p + d - 1).i + 1, w = word(ts);
+  const a = at(ts, p).i + 1, b = at(ts, p + d - 0.5).i + 1, w = word(ts);
   return a === b ? "".concat(w, " ").concat(a) : "".concat(w, "s ").concat(a, "–").concat(b);
 }
 function gaps(q) {
@@ -187,12 +198,15 @@ function gaps(q) {
 }
 const whole = (q, g) => g[1] - g[0] === len(q);
 const A = (d) => NAME[d].toLowerCase() + " rest";
+// A dotted quaver rest inside one beat b. It always hides a half-beat or a quaver, so only General rules accept it, and only on a crotchet beat
+function dottedQuaver(b, w) {
+  const o = b.o % 4;
+  if (b.g === 6) return { ok: 0, why: "A dotted quaver rest lasts one and a half quavers, so it hides a quaver inside this three-quaver " + w + ". Show each quaver instead." };
+  if (o > 1) return { ok: 0, why: "It crosses from one crotchet into the next. Finish the first crotchet, then start a new rest." };
+  if (o) return { ok: 0, why: "A dotted quaver rest must never come after a shorter note, because it hides the half-beat. " + (o === 1 ? "Use a semiquaver rest, then a quaver rest." : "Fill up to the half-beat first, then start a new rest.") };
+  return loose ? { ok: 1, why: "A dotted quaver rest is shorter than one crotchet beat and starts on the beat, so General rules accept it. ABRSM-style answers show the half-beat with a quaver rest, then a semiquaver rest." } : { ok: 0, why: "It starts on the beat, but it hides the half-beat. ABRSM-style answers use a quaver rest, then a semiquaver rest. General rules accept the dotted quaver rest here." };
+}
 function place(ts, p, d) {
-  if (d === 3) {
-    const b = at(ts, p);
-    if (!loose) return { ok: 0, why: "ABRSM-style answers show the half-beat here: use a quaver rest and a semiquaver rest." };
-    return (b.g === 4 && b.o === 0 || b.g === 12 && b.o % 4 === 0) ? { ok: 1, why: "A dotted quaver rest is shorter than one crotchet beat and starts on the beat, so General rules accept it. ABRSM-style answers show the half-beat with a quaver rest, then a semiquaver rest." } : { ok: 0, why: b.g === 4 ? "A dotted quaver rest must start on the beat. Here it hides the half-beat." : "A dotted quaver rest doesn’t fit a three-quaver " + word(ts) + ". Show each quaver instead." };
-  }
   const b = at(ts, p), w = word(ts), cross = b.o + d > b.g, half = b.g * 2, n = b.i + 1;
   if (cross) {
     if ((ts === "4/4" || ts === "12/8") && d === half) {
@@ -204,6 +218,14 @@ function place(ts, p, d) {
     if (ts === "9/8" && d === 12) return { ok: 0, why: "In 9/8, two silent beats need two dotted crotchet rests, so that each beat shows." };
     return { ok: 0, why: "It is longer than one ".concat(w, " and hides where ").concat(w, " ").concat(n + 1, " starts.") };
   }
+  if (d === 3) return dottedQuaver(b, w);
+  if (d === 1.5) {
+    const k = b.o % 2, c = Math.floor(b.o / 2) + 1;
+    if (k === 0) return { ok: 1, why: "It covers the first three demisemiquavers of quaver ".concat(c, " and stays inside that quaver, so the beat is still clear. A semiquaver rest, then a demisemiquaver rest, is also accepted.") };
+    if (k === 0.5) return { ok: 0, why: "A dotted semiquaver rest must start on a quaver. Here it comes after a demisemiquaver and hides the middle of quaver ".concat(c, ". Use a demisemiquaver rest, then a semiquaver rest.") };
+    return { ok: 0, why: "It runs from quaver ".concat(c, " into quaver ").concat(c + 1, ". Finish quaver ").concat(c, " first, then start a new rest.") };
+  }
+  if (d === 1 && b.o % 1) return { ok: 0, why: "It starts halfway through a semiquaver. Use a demisemiquaver rest first to reach the next semiquaver." };
   if (d === b.g) return { ok: 1, why: "It fills the whole of ".concat(w, " ").concat(n, " with one rest.") };
   if (b.g === 12) {
     if (d === 8) return b.o === 0 ? { ok: 1, why: "The first two crotchets of a three-crotchet beat are silent, and they take one minim rest." } : { ok: 0, why: "It sits on the last two crotchets of beat ".concat(n, ". Use two crotchet rests there, so that each crotchet shows.") };
@@ -211,7 +233,7 @@ function place(ts, p, d) {
     if (d === 4) return b.o % 4 === 0 ? { ok: 1, why: "It fills crotchet ".concat(b.o / 4 + 1, " of beat ").concat(n, " exactly.") } : { ok: 0, why: "It crosses a crotchet inside beat ".concat(n, ". Finish that crotchet first.") };
   }
   if (d === 4) return b.o === 0 ? { ok: 1, why: "The first two quavers of a three-quaver ".concat(w, " are silent, and they take one crotchet rest.") } : { ok: 0, why: "It sits on the last part of a three-quaver ".concat(w, ". Use two quaver rests there, so that each quaver shows.") };
-  if (d === 2 && b.o % 2) return { ok: 0, why: "It hides a quaver division inside ".concat(w, " ").concat(n, ". Use a semiquaver rest first to reach that division.") };
+  if (d === 2 && b.o % 2) return { ok: 0, why: "It hides a quaver division inside ".concat(w, " ").concat(n, ". Use a ".concat(b.o % 1 ? "shorter" : "semiquaver", " rest first to reach that division.")) };
   if (b.o + d === b.g) return { ok: 1, why: "It finishes ".concat(w, " ").concat(n, ", so what follows starts cleanly on a new ").concat(w, ".") };
   if (b.o === 0) return { ok: 1, why: "It starts ".concat(w, " ").concat(n, " and is the longest rest that fits clearly before the next sound.") };
   return { ok: 1, why: "It fills ".concat(w, " ").concat(n, " up to its next quaver division or the next sound.") };
@@ -230,6 +252,10 @@ function judge(q, g, ds) {
   for (let i = 0; i < ds.length; i++) for (let j = ds.length; j > i + 1; j--) {
     const run = ds.slice(i, j), S = sum(run);
     if (!SIZES.includes(S) || !place(q.ts, ps[i], S).ok) continue;
+    if (S === 1.5 && run.length === 2 && run[0] === 1) {
+      for (let k = i; k < j; k++) if (!r[k].m) r[k] = { ok: 1, why: "A semiquaver rest, then a demisemiquaver rest, is accepted for the first three demisemiquavers of a quaver. One dotted semiquaver rest also works." };
+      continue;
+    }
     if (loose && S === 12 && run.length === 2 && run[0] === 8 && crot(q.ts)) {
       for (let k = i; k < j; k++) if (!r[k].m) r[k] = { ok: 1, why: "A minim rest plus a crotchet rest is accepted for a full dotted-minim beat. One dotted minim rest also works." };
       continue;
@@ -260,8 +286,12 @@ function solve(q, g) {
 }
 function spots(ts, d) {
   const r = [];
-  for (let p = 0; p + d <= sum(TS[ts]); p++) {
+  for (let p = 0; p + d <= sum(TS[ts]); p += d % 1 ? 0.5 : 1) {
     const b = at(ts, p), fits = b.o + d <= b.g;
+    if (d % 1) {
+      if (d === 0.5 || b.o % 2 <= 0.5) r.push(p);
+      continue;
+    }
     if (b.g === 12) {
       if (fits && (d === 1 || d === 2 && b.o % 2 === 0 || [4, 6, 8].includes(d) && b.o % 4 === 0 || d === 12)) r.push(p);
       continue;
@@ -283,7 +313,8 @@ function make(set, l = 3) {
   for (; ; ) {
     const ts = pick(levelTS(set, l)), G = TS[ts], one = set === "Note position", q = { ts, notes: [] }, big = ts === "4/4" || ts === "3/4", cr = crot(ts);
     if (!one && l > 1 && Math.random() < 0.06) return q;
-    const ds = cr ? [0, [4, 8, 12], [2, 4], [2, 2, 4, 6, 8], [1, 1, 2, 2, 4, 6, 8], [1, 1, 1, 2]][l] : [0, big ? [4, 4, 8] : [4, 6], [2], [2, 2, 4, 6, ...big ? [8] : []], [1, 1, 2, 2, 4, 6], [1, 1, 1, 2]][l], n = one || l < 3 ? 1 : pick([0, 0, 0, [1, 2, 2], [1, 2, 3], [2, 3, 3]][l]);
+    if (!one && l === 4 && Math.random() < 0.25) return tinyBar(ts);
+    const ds = cr ? [0, [4, 8, 12], [2, 4], [2, 2, 4, 6, 8], [1, 1, 2, 2, 4, 6, 8], [1, 1, 1, 2]][l] : [0, big ? [4, 4, 8] : [4, 6], [2], [2, 2, 4, 6, ...big ? [8] : []], [1, 1, 2, 2, 4, 6].concat(one ? [0.5, 1.5] : []), [1, 1, 1, 2]][l], n = one || l < 3 ? 1 : pick([0, 0, 0, [1, 2, 2], [1, 2, 3], [2, 3, 3]][l]);
     for (let i = 0; i < n; i++) {
       const d = pick(ds), a = spots(ts, d).filter((p) => {
         const b = at(ts, p);
@@ -347,14 +378,14 @@ function judgeBeams(ts, it, bm) {
       const n = at(ts, s).i + 1;
       if (!sub.length) R = { ok: 1, why: "They all belong to one crotchet of beat ".concat(n, ", so one beam shows it.") };
       else if (it.slice(a, z + 1).some((x) => x.d !== 2)) R = loose ? { ok: 1, why: "General rules accept one beam over the crotchets of one beat here. ABRSM-style answers start a new beam on each crotchet when there are semiquavers or dotted quavers." } : { ok: 0, why: "This beam stays in beat ".concat(n, ", but it joins crotchets that contain semiquavers or dotted quavers. Start a new beam on each crotchet. Only plain quavers can share one beam over the whole dotted-minim beat.") };
-      else if (!loose && P[a] % 4 && it[a - 1] && !it[a - 1].r && it[a - 1].d % 3) R = { ok: 0, why: "A beam that crosses a crotchet must start on a crotchet, unless a rest or dotted note comes before it." };
+      else if (!loose && P[a] % 4 && it[a - 1] && !it[a - 1].r && !dotted(it[a - 1].d)) R = { ok: 0, why: "A beam that crosses a crotchet must start on a crotchet, unless a rest or dotted note comes before it." };
       else R = { ok: 1, why: "Plain quavers inside one dotted-minim beat may share one beam. One beam per crotchet is also right." };
     } else if (!cross.length) R = { ok: 1, why: "They all belong to ".concat(w, " ").concat(at(ts, s).i + 1, " and no rest comes between them, so one beam shows that ").concat(w, ".") };
     else if (!/\/4$/.test(ts) || crot(ts)) R = { ok: 0, why: "This beam joins ".concat(span(ts, s, e - s), ". In this time signature, start a new beam on each ").concat(w, ".") };
     else if (/^[57]\/4/.test(ts) && e - s > 8) R = { ok: 0, why: "This beam covers more than two beats. In 5/4 and 7/4, start a new beam on each crotchet beat." };
     else if (loose && !(ts === "4/4" && s < 8 && e > 8) && e - s <= 8 && it.slice(a, z + 1).some((x) => x.d !== 2)) R = { ok: 1, why: "General rules accept one beam over two beats here. ABRSM-style answers start a new beam on each beat when there are semiquavers or dotted quavers." };
     else if (it.slice(a, z + 1).some((x) => x.d !== 2)) R = { ok: 0, why: "This beam joins ".concat(span(ts, s, e - s), " but contains semiquavers or dotted quavers. Use 1 + 1: a new beam on each beat. Only plain quavers can share a beam across beats.") };
-    else if (!loose && !isStart(ts, s) && it[a - 1] && !it[a - 1].r && it[a - 1].d % 3) R = { ok: 0, why: "A beam that crosses beats must start on a beat, unless a rest or dotted note comes before it." };
+    else if (!loose && !isStart(ts, s) && it[a - 1] && !it[a - 1].r && !dotted(it[a - 1].d)) R = { ok: 0, why: "A beam that crosses beats must start on a beat, unless a rest or dotted note comes before it." };
     else if (ts === "4/4" && s < 8 && e > 8) R = { ok: 0, why: "This beam crosses the middle of the bar. In 4/4, never beam from beat 2 into beat 3." };
     else if (!cross.some((k) => P[k] - 4 >= s || P[k] + 4 <= e)) R = { ok: 0, why: "This beam joins the end of one beat to the start of the next without showing a full beat." };
     else R = { ok: 1, why: ts === "4/4" ? "Quavers may share a beam within beats 1–2 or within beats 3–4." : "In ".concat(ts, ", a run of plain quavers may share a beam across beats.") };
@@ -402,14 +433,14 @@ function spot(ts, p) {
   if (b.o === 0) return "the start of " + w;
   if (b.g === 12 && b.o % 4 === 0) return "crotchet " + (b.o / 4 + 1) + " of " + w;
   if (b.o % 2 === 0) return b.g === 4 ? "halfway through " + w : "quaver " + (b.o / 2 + 1) + " of " + w;
-  return "semiquaver " + (b.o + 1) + " of " + w;
+  return b.o % 1 ? "demisemiquaver " + (b.o * 2 + 1) + " of " + w : "semiquaver " + (b.o + 1) + " of " + w;
 }
 function reach(ts, p, d) {
-  const e = p + d, end = isStart(ts, e) ? "the end of " + word(ts) + " " + (at(ts, e - 1).i + 1) : "just before " + spot(ts, e);
+  const e = p + d, end = isStart(ts, e) ? "the end of " + word(ts) + " " + (at(ts, e - 0.5).i + 1) : "just before " + spot(ts, e);
   return "from " + spot(ts, p) + " to " + end;
 }
 function beatsIn(ts, p, d) {
-  const a = at(ts, p).i, z = at(ts, p + d - 1).i, r = [];
+  const a = at(ts, p).i, z = at(ts, p + d - 0.5).i, r = [];
   for (let i = a; i <= z; i++) r.push(beatLine(ts, i));
   return r.length > 2 ? cap(span(ts, p, d)) + " are involved." : r.join(" ");
 }
@@ -422,7 +453,7 @@ function subLine(ts, p) {
   return cap(w) + " " + (b.i + 1) + " splits into " + (b.g === 12 ? "3 crotchets, or 6 quavers." : b.g / 2 + " quavers.");
 }
 function subWhy(ts, p, d, rest) {
-  const b = at(ts, p), w = word(ts), a = Math.floor(b.o / 2) + 1, z = Math.floor((b.o + d - 1) / 2) + 1;
+  const b = at(ts, p), w = word(ts), a = Math.floor(b.o / 2) + 1, z = Math.ceil((b.o + d) / 2);
   if (b.o + d > b.g) {
     if (rest && looseRest(ts, p, d)) return "Accepted together: the rest starts on the strong first beat.";
     if (rest && place(ts, p, d).ok) return "Keep together: both beats are completely silent and they make one half of the bar.";
@@ -437,8 +468,13 @@ function subWhy(ts, p, d, rest) {
     return "Separate: a dotted crotchet rest hides where crotchet " + (c + 1) + " starts.";
   }
   if (d === 4) return b.o === 0 ? "Keep together: quavers 1–2 come at the start of the " + w + "." : "Separate: " + quavers(a, z) + " are not at the start of the " + w + ", so each quaver needs its own rest.";
-  if (d === 2) return b.o % 2 ? "Separate: it covers half of quaver " + a + " and half of quaver " + z + "." : "It fills quaver " + a + " exactly.";
-  if (d === 3) return "It covers quaver " + a + " and reaches into quaver " + z + ".";
+  if (d === 2) return b.o % 2 ? "Separate: it covers part of quaver " + a + " and part of quaver " + z + "." : "It fills quaver " + a + " exactly.";
+  if (d === 3) return (place(ts, p, d).ok ? "It" : "Separate: it") + " covers more than one quaver, from quaver " + a + " into quaver " + z + ".";
+  if (d % 1 || b.o % 1) {
+    if (a !== z) return "Separate: it covers part of quaver " + a + " and part of quaver " + z + ".";
+    if (d === 0.5) return "It fills one quarter of quaver " + a + ".";
+    return place(ts, p, d).ok ? "Keep together: it stays inside quaver " + a + "." : "Separate: it hides the middle of quaver " + a + ".";
+  }
   return "It fills one half of quaver " + a + ".";
 }
 // Four steps, from the whole bar down to the notes
@@ -503,12 +539,28 @@ function fillBeat(g, l) {
   }
   return r;
 }
+// One beat with a quaver split into demisemiquavers, part of it silent (minus means silence)
+function tinyBeat(g) {
+  if (g === 12) return [].concat(...pick([[tinyBeat(4), [8]], [[8], tinyBeat(4)], [[4], tinyBeat(4), [4]]]));
+  const c = Array(g / 2).fill(0).map(() => pick([[2], [2], [1, 1], [-2]]));
+  c[Math.floor(Math.random() * c.length)] = pick([[-1.5, 0.5], [-1.5, 0.5], [0.5, -1.5], [1.5, -0.5]]);
+  return [].concat(...c);
+}
+// Hard level: a bar where one beat needs a dotted semiquaver rest or a demisemiquaver rest
+function tinyBar(ts) {
+  const G = TS[ts], i = Math.floor(Math.random() * G.length);
+  return shape(ts, G.map((g, k) => k === i ? tinyBeat(g) : Math.random() < 0.4 ? [-g] : fillBeat(g, 3).map((x) => x.d)));
+}
 // Extreme level: a full bar of notes and rests, like an exam question
-function examRhythm(ts) {
+function examRhythm(ts, small) {
   for (; ; ) {
     const q = { ts, notes: [] };
     let p = 0;
-    TS[ts].forEach((g) => fillBeat(g, 5).forEach((x) => {
+    const t = small ? Math.floor(Math.random() * TS[ts].length) : -1;
+    TS[ts].forEach((g, i) => i === t ? tinyBeat(g).forEach((d) => {
+      if (d > 0) q.notes.push({ p, d });
+      p += Math.abs(d);
+    }) : fillBeat(g, 5).forEach((x) => {
       if (Math.random() > 0.3) q.notes.push({ p, d: x.d });
       p += x.d;
     }));
@@ -528,9 +580,9 @@ function examRhythm(ts) {
 // Leave out the rests in one or two places (marked *) and print the others
 function examRests(ts) {
   for (; ; ) {
-    const { q, G, all } = examRhythm(ts), n = G.length > 2 && Math.random() < 0.6 ? 2 : 1;
+    const small = Math.random() < 0.25, { q, G, all } = examRhythm(ts, small), n = G.length > 2 && Math.random() < 0.6 ? 2 : 1;
     const star = G.slice().sort(() => Math.random() - 0.5).slice(0, n);
-    if (sum(star.map((g) => solve(q, g).length)) < 2) continue;
+    if (small ? !star.some((g) => g[0] % 1 || g[1] % 1) : sum(star.map((g) => solve(q, g).length)) < 2) continue;
     return { ts, notes: all.filter((x) => !x.r || !star.some((g) => x.p >= g[0] && x.p < g[1])) };
   }
 }
@@ -588,6 +640,18 @@ const DEATH_RESTS = [
     const ts = pick(SIMP), b = TS[ts].map(() => playBeat(4)), i = Math.floor(Math.random() * (b.length - 1));
     b[i] = [-3, 1];
     b[i + 1] = [1, -3];
+    return shape(ts, b);
+  } },
+  { n: "one dotted rest works, one doesn’t", g: "General rules also accept a dotted quaver rest at the start of a crotchet beat.", w: "Three silent semiquavers at the start of a beat take a quaver rest, then a semiquaver rest, because a dotted quaver rest hides the half-beat. Three silent demisemiquavers at the start of a quaver may take one dotted semiquaver rest, because it stays inside that half-beat.", f: () => {
+    const ts = pick(SIMP), b = TS[ts].map(() => playBeat(4)), i = Math.floor(Math.random() * (b.length - 1)), two = flip([[-3, 1], pick([[-1.5, 0.5, 2], [2, -1.5, 0.5]])]);
+    b[i] = two[0].slice();
+    b[i + 1] = two[1].slice();
+    return shape(ts, b);
+  } },
+  { n: "the small mirror", w: "Three silent demisemiquavers flip with their position. Before a note, at the start of a quaver, they take one dotted semiquaver rest. After a note they take a demisemiquaver rest, then a semiquaver rest.", f: () => {
+    const ts = pick(SIMP.concat(COMP)), six = TS[ts][0] === 6, b = TS[ts].map((g) => playBeat(g)), i = Math.floor(Math.random() * (b.length - 1));
+    b[i] = (six ? [2] : []).concat([2, -1.5, 0.5]);
+    b[i + 1] = [2, 0.5, -1.5].concat(six ? [2] : []);
     return shape(ts, b);
   } },
   { n: "6/8 and 3/4 twins", w: "These exact notes exist in both 6/8 and 3/4, with the same silence. Only the beats differ: 3 quavers each in 6/8, 2 quavers each in 3/4. So the rests differ too.", f: () => shape(pick(["6/8", "3/4"]), [pick([[2, -7, 1, 2], [2, -8, 2], [1, 1, -8, 2]])]) },
@@ -790,7 +854,7 @@ function makeChallenge(ts, l) {
     return { ts, it, need, exact: l === 5 };
   }
 }
-const say1 = (k, n) => "".concat(n, " ").concat(NAME[parseInt(k)].toLowerCase(), " ").concat(k.endsWith("r") ? "rest" : "note").concat(n > 1 ? "s" : "");
+const say1 = (k, n) => "".concat(n, " ").concat(NAME[parseFloat(k)].toLowerCase(), " ").concat(k.endsWith("r") ? "rest" : "note").concat(n > 1 ? "s" : "");
 function listOf(a) {
   return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 }
@@ -798,10 +862,21 @@ function judgeChallenge(ch, it) {
   const c = tally(it), miss = Object.keys(ch.need).filter((k) => (c[k] || 0) < ch.need[k]).map((k) => say1(k, ch.need[k] - (c[k] || 0))), extra = ch.exact ? Object.keys(c).filter((k) => c[k] > (ch.need[k] || 0)).map((k) => k === "w" ? "a whole-bar rest" : say1(k, c[k] - (ch.need[k] || 0))) : [];
   return { ch: 1, ok: !miss.length && !extra.length, why: miss.length || extra.length ? (miss.length ? "Still needed: ".concat(listOf(miss), ". ") : "") + (extra.length ? "Not part of the challenge: ".concat(listOf(extra), ".") : "") : "You used everything the challenge asked for." };
 }
+// The second and third beams inside a beamed group. draw(i, n, side): n = 1 or 2 beams below the first;
+// side 0 joins note i to the next one, otherwise it is a short stub to the left (-8) or right (8)
+function innerBeams(notes, draw) {
+  const tails = (x) => !x ? 0 : x.d < 1 ? 3 : x.d < 2 ? 2 : 1;
+  for (let n = 1; n < 3; n++) notes.forEach((x, i) => {
+    const a = notes[i - 1], z = notes[i + 1];
+    if (tails(x) <= n) return;
+    if (tails(z) > n) draw(i, n, 0);
+    else if (tails(a) <= n) draw(i, n, a && (!z || dotted(a.d)) ? -8 : 8);
+  });
+}
 {
   let note2 = function(d, beamed) {
     const open = d >= 8;
-    return '<ellipse cy="5" rx="6" ry="4.4" transform="rotate(-20 0 5)" '.concat(open ? 'fill="none" stroke="currentColor" stroke-width="2"' : "", "/>") + (d === 16 ? "" : '<path d="M5.3 3v-31" stroke="currentColor" stroke-width="1.5"/>') + (d <= 3 && !beamed ? flag(-28) : "") + (d === 1 && !beamed ? flag(-20) : "") + (d % 3 === 0 ? '<circle cx="11" cy="5" r="2.2"/>' : "");
+    return '<ellipse cy="5" rx="6" ry="4.4" transform="rotate(-20 0 5)" '.concat(open ? 'fill="none" stroke="currentColor" stroke-width="2"' : "", "/>") + (d === 16 ? "" : '<path d="M5.3 3v' + (d < 1 && !beamed ? -39 : -31) + '" stroke="currentColor" stroke-width="1.5"/>') + (d <= 3 && !beamed ? flag(-28) : "") + (d < 2 && !beamed ? flag(-20) : "") + (d < 1 && !beamed ? flag(-36) : "") + (dotted(d) ? '<circle cx="11" cy="5" r="2.2"/>' : "");
   }, draw2 = function() {
     if (free()) return drawF2();
     chrome2();
@@ -831,7 +906,7 @@ function judgeChallenge(ch, it) {
       });
       if (!full(g, i)) h += '<rect x="'.concat(X(p) + 1, '" y="54" width="').concat((g[1] - p) * u - 2, '" height="52" rx="4" fill="none" stroke="').concat(i === c ? "var(--felt)" : "var(--line)", '" stroke-width="2" stroke-dasharray="5 4"/>');
     });
-    if (lev() >= 5 || wide(q.ts)) h = engraveRests();
+    if (lev() >= 5 || wide(q.ts) || q.notes.some(tiny) || put.some((a2) => a2 && a2.some((d) => d % 1))) h = engraveRests();
     $("bar").innerHTML = h;
     $("ask").textContent = q.ts.replace(/\+/g, " + ") + (lev() >= 5 ? ": add the correct rest or rests at " + (G.length > 1 ? "each place" : "the place") + " marked *" + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : ": fill the silence with rests" + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : ""));
     let o = msg || "<p>Tap a rest to put it at the start of the dashed box. Press Check when the bar is full.</p>";
@@ -877,10 +952,10 @@ function judgeChallenge(ch, it) {
     $("show").textContent = F && !C ? "Show beams" : "Show answer";
     $("kn").setAttribute("aria-pressed", kind === "n");
     $("kr").setAttribute("aria-pressed", kind === "r");
-    const breve = !free() && lev() === 6, k = (F && kind === "n" ? "n" : breve ? "b" : "r") + (loose ? "g" : "");
+    const breve = !free() && lev() === 6, k = (F && kind === "n" ? "n" : breve ? "b" : "r");
     if ($("keys").dataset.k !== k) {
       $("keys").dataset.k = k;
-      $("keys").innerHTML = (k[0] === "n" ? [16, 12, 8, 6, 4, 3, 2, 1] : (breve ? [32, 16] : [16]).concat(loose ? [12, 8, 6, 4, 3, 2, 1] : SIZES)).map((d) => '<button data-d="'.concat(d, '"><svg viewBox="').concat(k[0] === "n" ? "-20 -33 40 46" : "-20 -22 40 46", '" fill="currentColor" aria-hidden="true">').concat(k[0] === "n" ? note2(d) : R[d], "</svg>").concat(NAME[d], "</button>")).join("");
+      $("keys").innerHTML = (k === "b" ? [32] : []).concat(KEYS).map((d) => '<button data-d="'.concat(d, '"><svg viewBox="').concat(k[0] === "n" ? d < 1 ? "-24 -42 48 55" : "-20 -33 40 46" : "-20 -22 40 46", '" fill="currentColor" aria-hidden="true">').concat(k[0] === "n" ? note2(d) : R[d], "</svg>").concat(NAME[d].replace("Demisemi", "Demisemi&shy;"), "</button>")).join("");
     }
     $("score").textContent = F && !C ? "Freestyle isn’t scored without a challenge" : total ? "".concat(right, " of ").concat(total, " right on the first check") : "No answers checked yet";
     $("beambox").hidden = !free() || !beamPairs().length;
@@ -925,13 +1000,10 @@ function judgeChallenge(ch, it) {
     runs.forEach(([a2, z]) => {
       const sx = (i) => X(P[i]) + 14.3, ln = (x1, x2, y) => '<path d="M'.concat(x1 - 0.7, " ").concat(y, "H").concat(x2 + 0.7, '" stroke="var(--ink)" stroke-width="4"/>');
       h += ln(sx(a2), sx(z), 51);
-      for (let i = a2; i <= z; i++) if (it[i].d === 1) {
-        if (i < z && it[i + 1].d === 1) h += ln(sx(i), sx(i + 1), 58);
-        else if (!(i > a2 && it[i - 1].d === 1)) h += i > a2 && (i === z || it[i - 1].d === 3) ? ln(sx(i) - 8, sx(i), 58) : ln(sx(i), sx(i) + 8, 58);
-      }
+      innerBeams(it.slice(a2, z + 1), (i, n, side2) => h += side2 ? ln(sx(a2 + i) + Math.min(0, side2), sx(a2 + i) + Math.max(0, side2), 51 + 7 * n) : ln(sx(a2 + i), sx(a2 + i + 1), 51 + 7 * n));
     });
     if (end < L) h += '<rect x="'.concat(X(end) + 1, '" y="54" width="').concat((L - end) * u - 2, '" height="52" rx="4" fill="none" stroke="var(--felt)" stroke-width="2" stroke-dasharray="5 4"/>');
-    if (lev() >= 5 || wide(fts)) h = engraveFree(col, runs);
+    if (lev() >= 5 || wide(fts) || it.some((x) => x.d % 1)) h = engraveFree(col, runs);
     $("bar").innerHTML = h;
     $("ask").textContent = set === "Grouping" ? "".concat(fts.replace(/\+/g, " + "), ": beam these notes correctly") + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "") : "".concat(fts.replace(/\+/g, " + "), ": ").concat(ch ? "".concat(ch.exact ? "use exactly" : "use at least", " ").concat(listOf(Object.keys(ch.need).map((k) => say1(k, ch.need[k])))) : "build your own bar") + (barW() > 360 && innerWidth < 800 ? ". Swipe the bar sideways." : "");
     let o = msg || (set === "Grouping" ? "<p>Tap the first note of a group, then the last one. Everything between them is beamed together. Tap the same note twice to separate it.</p>" : "<p>Add notes and rests until the bar is full. Tap a symbol to move, delete or change it. To beam short notes, tap the first one, then the last one.</p>");
@@ -966,7 +1038,7 @@ function judgeChallenge(ch, it) {
       msg = "";
       return draw2();
     }
-    if (!beamable(it[i])) return say("Only quavers, dotted quavers and semiquavers can be beamed, and ".concat(nm(i), "."));
+    if (!beamable(it[i])) return say("Only quavers and shorter notes can be beamed, and ".concat(nm(i), "."));
     if (sel === null) {
       sel = i;
       if (set === "Freestyle") {
@@ -1072,7 +1144,7 @@ function judgeChallenge(ch, it) {
     draw2();
   }, split2 = function(g, ds) {
     const S = g[1] - g[0];
-    if (ds.length < 2 || !SIZES.includes(S)) return "";
+    if (ds.length < 2 || !SIZES.concat(3).includes(S)) return "";
     const one = place(q.ts, g[0], S);
     return one.ok ? "" : '<li class="why"><b>Why not one '.concat(A(S), "?</b><br>").concat(one.why, "</li>");
   }, move2 = function(n) {
@@ -1115,11 +1187,9 @@ function judgeChallenge(ch, it) {
     runs.forEach((k) => {
       const on = items.filter((x) => !x[2] && x[0] >= k[0] && x[0] <= k[1]);
       h += line(sx(k[0]), sx(k[1]), 51);
-      on.forEach((x, i) => {
-        if (x[1] !== 1) return;
-        const c = on[i + 1], b = on[i - 1];
-        if (c && c[1] === 1) h += line(sx(x[0]), sx(c[0]), 58);
-        else if (!(b && b[1] === 1)) h += c ? line(sx(x[0]), sx(x[0]) + 8, 58) : line(sx(x[0]) - 8, sx(x[0]), 58);
+      innerBeams(on.map((x) => ({ d: x[1] })), (i, n, side2) => {
+        const x = sx(on[i][0]);
+        h += side2 ? line(x + Math.min(0, side2), x + Math.max(0, side2), 51 + 7 * n) : line(x, sx(on[i + 1][0]), 51 + 7 * n);
       });
     });
     return '<svg viewBox="0 ' + (sig ? 12 : 30) + " " + W + " " + (sig ? 104 : 86) + '" aria-hidden="true">' + h + "</svg>";
@@ -1128,16 +1198,20 @@ function judgeChallenge(ch, it) {
   const MARK = {"t": "M11.3 22.8Q10.7 20.5 10.3 18.3Q9.9 16.1 9.9 13.8Q9.9 11.7 10.2 10Q10.5 8.2 11 6.7Q11.5 5 12.4 3.5Q13.3 2 14.3 1Q15.3 0 16.1 0Q17.1 0 18.9 3.6Q19.8 5.5 20.3 7.6Q20.7 9.7 20.7 12.2Q20.7 15.2 19.9 18.2Q19.1 21.2 17.5 23.9Q15.9 26.5 13.8 28.5L15.3 35.7Q15.9 35.6 16.3 35.6Q16.7 35.5 17 35.5Q19.6 35.5 21.6 37Q23.7 38.5 24.9 40.9Q26.1 43.3 26.1 46.1Q26.1 49.4 24.4 52.1Q22.7 54.7 19.4 55.9Q19.6 56.7 20.6 62Q20.8 63.3 21 64Q21.1 64.8 21.1 65.3Q21.2 65.9 21.2 66.6Q21.2 68.7 20.1 70.4Q19.1 72.1 17.3 73.1Q15.6 74 13.4 74Q11.2 74 9.4 73.2Q7.7 72.3 6.8 70.9Q5.8 69.4 5.8 67.5Q5.8 65.4 6.9 64Q8 62.7 10.1 62.7Q11.9 62.7 13.1 64Q14.2 65.3 14.2 67.1Q14.2 68.6 13.1 69.8Q12 70.9 10.3 70.9H9.9Q11 72.6 13.4 72.6Q16.4 72.6 18 70.7Q19.7 68.7 19.7 65.8Q19.7 65 19.5 63.8Q19.4 62.6 18.9 60.9Q18.5 59.2 18.3 58.1Q18 57 17.9 56.5Q16.5 56.9 14.5 56.9Q10.9 56.9 7.3 54.8Q3.9 52.6 2 49.1Q0 45.6 0 41.6Q0 37.7 1.8 34.4Q3.5 31 6.1 28.2Q8.7 25.3 11.3 22.8ZM12.4 21.7Q13.4 21.2 14.5 19.8Q15.6 18.4 16.7 16.6Q17.7 14.8 18.3 13Q19 11.2 19 9.7Q19 8.2 18.5 7.3Q18 6.4 16.9 6.4Q15.9 6.4 14.9 7.3Q13.9 8.3 13.2 9.8Q12.4 11.4 12 13.3Q11.6 15.3 11.6 17.3Q11.6 18.6 11.9 19.7Q12.1 20.8 12.4 21.7ZM19 54.6Q23.2 52.9 23.2 47.3Q23.2 45.5 22.3 43.9Q21.3 42.4 19.7 41.5Q18.2 40.6 16.2 40.6ZM14.9 40.8Q13.7 41.1 12.7 41.9Q11.7 42.7 11 43.9Q10.4 45.1 10.4 46.4Q10.4 47.5 11 48.6Q11.5 49.7 12.3 50.4Q12.9 50.9 13.5 51.2Q14.1 51.5 14.1 51.7Q14.1 51.9 13.7 52Q12 51.6 10.7 50.5Q9.4 49.5 8.7 48Q7.9 46.4 7.9 44.7Q7.9 42.9 8.7 41.2Q9.4 39.5 10.8 38.1Q12.1 36.7 13.8 36.1L12.6 29.6Q7.6 33.6 5.3 37.5Q3 41.4 3 45.2Q3 47.9 4.4 50.3Q5.9 52.7 8.4 54.2Q10.9 55.7 14.1 55.7Q15 55.7 15.8 55.5Q16.7 55.3 17.7 55.1Z", "b": "M0 32.1Q6.9 27.6 9.8 24.7Q11.8 22.8 13.3 20.3Q14.9 17.8 15.8 15Q16.6 12.3 16.6 9.5Q16.6 7.1 15.9 5.2Q15.2 3.3 13.8 2.3Q12.3 1.2 10.4 1.2Q9.7 1.2 8.9 1.4Q8.1 1.5 7.2 1.9Q5.4 2.5 4.5 3.6Q3.5 4.6 3.5 5.6Q3.5 5.9 3.8 6.1Q4.2 6.3 4.5 6.3Q4.9 6.3 5.5 6.1Q5.8 6 6.1 6Q6.3 5.9 6.6 5.9Q8.2 5.9 9.2 6.9Q10.2 7.8 10.2 9.3Q10.2 10.8 8.9 11.9Q7.7 13 6 13Q4 13 2.5 11.7Q1.1 10.4 1.1 8.4Q1.1 5.9 2.4 4Q3.8 2.1 6.1 1.1Q8.5 0 11.3 0Q14.5 0 16.9 1.4Q19.4 2.7 20.9 5.1Q22.3 7.5 22.3 10.5Q22.3 14.4 20.2 18Q19 19.9 17.6 21.5Q16.2 23.2 14 24.9Q11.8 26.6 8.5 28.6Q5.2 30.6 0.3 33ZM26.3 3.8Q27.3 3.8 27.9 4.4Q28.6 5.1 28.6 6Q28.6 7 27.9 7.6Q27.3 8.3 26.3 8.3Q25.4 8.3 24.7 7.6Q24 7 24 6Q24 5.1 24.7 4.4Q25.4 3.8 26.3 3.8ZM26.3 12.8Q27.3 12.8 27.9 13.5Q28.6 14.2 28.6 15.1Q28.6 16.1 27.9 16.7Q27.3 17.3 26.3 17.3Q25.4 17.3 24.7 16.7Q24 16.1 24 15.1Q24 14.2 24.7 13.5Q25.4 12.8 26.3 12.8Z", "s": "M1.7 17.1V11.9L0 12.3V8.6L1.7 8.1V0.9H2.9V7.8L5.4 7.2V0H6.5V6.9L8.3 6.5V10.2L6.5 10.7V16L8.3 15.6V19.4L6.5 19.8V26.8H5.4V20.1L2.9 20.8V28H1.7V21L0 21.5V17.7ZM5.4 16.3V10.9L2.9 11.6V16.9Z", "f": "M0 0H1.1V14Q2.4 12.6 4.1 12.6Q5.3 12.6 6.2 13.4Q7.1 14.2 7.1 15.7Q7.1 16.8 6.4 17.8Q5.8 18.7 4.6 19.7L2.1 21.8Q1.5 22.4 0.9 22.9Q0.4 23.5 0 24ZM1.1 21.6Q2 20.6 2.7 19.8Q3.3 18.9 3.7 18.3Q4.1 17.6 4.3 17Q4.5 16.4 4.5 15.9Q4.5 14.9 4 14.5Q3.5 14 3 14Q2.4 14 1.9 14.5Q1.3 14.9 1.1 15.6Z"};
   const barW = () => +$("bar").getAttribute("viewBox").split(" ")[2];
   let look = makeLook();
-  const WIDE = { 1: 1.1, 2: 1.5, 3: 1.9, 4: 2, 6: 2.4, 8: 2.8, 12: 3.4, 16: 3.6 };
+  const WIDE = { 0.5: 1.05, 1: 1.1, 1.5: 1.5, 2: 1.5, 3: 1.9, 4: 2, 6: 2.4, 8: 2.8, 12: 3.4, 16: 3.6 };
   // items: {p, d, r, w, col, num, join}; boxes: {a, z, cur}; stars: [p]
   function engrave(ts, items, boxes, stars, guide, chosen) {
-    const L = sum(TS[ts]), K = Math.abs(look.k), u = Array(L).fill(0.95), tx = 42 + (look.c === "b" ? 4 : 0) + K * 9 + (ts.startsWith("12") ? 19 : 13), x0 = tx + (ts.startsWith("12") ? 24 : 20);
+    const L = sum(TS[ts]), K = Math.abs(look.k), u = Array(L * 2).fill(0.475), tx = 42 + (look.c === "b" ? 4 : 0) + K * 9 + (ts.startsWith("12") ? 19 : 13), x0 = tx + (ts.startsWith("12") ? 24 : 20);
     items.forEach((x) => {
-      if (x.w || x.placed || x.e) return;
-      const w = WIDE[x.d];
-      for (let i = 0; i < x.d; i++) u[x.p + i] = x.d === 1 ? w : i ? (w - 1.1) / (x.d - 1) : 1.1;
+      if (x.w || x.e || x.placed && !(x.d % 1)) return;
+      const w = WIDE[x.d], n = x.d * 2;
+      for (let i = 0; i < n; i++) u[x.p * 2 + i] = x.d < 2 ? w / n : i < 2 ? 0.55 : (w - 1.1) / (n - 2);
     });
-    const tot = sum(u), sc = Math.max(items.some((x) => !x.placed) ? 15 : 0, (348 - x0) / tot), W = Math.max(360, Math.ceil(x0 + tot * sc + 12)), X = (p) => x0 + sum(u.slice(0, p)) * sc, end = W - 8;
+    // Leave room for short rests in a gap that starts or ends inside a semiquaver
+    boxes.forEach((b) => {
+      for (let i = b.a * 2; i < b.z * 2; i++) if (b.a % 1 && i < Math.ceil(b.a / 2) * 4 || b.z % 1 && i >= Math.floor(b.z / 2) * 4) u[i] = 0.75;
+    });
+    const tot = sum(u), sc = Math.max(items.some((x) => !x.placed) ? 15 : 0, (348 - x0) / tot), W = Math.max(360, Math.ceil(x0 + tot * sc + 12)), X = (p) => x0 + sum(u.slice(0, p * 2)) * sc, end = W - 8;
     $("bar").setAttribute("viewBox", "0 0 " + W + " 155");
     $("bar").style.width = W / 3.6 + "%";
     $("bar").style.setProperty("--w", Math.min(1, W / 560));
@@ -1188,22 +1262,22 @@ function judgeChallenge(ch, it) {
       if (x.r) m = R[x.w > 1 ? x.w : x.w ? 16 : x.d];
       else {
         m = '<ellipse rx="6" ry="4.4" transform="rotate(-20)" ' + (open ? 'fill="none" stroke="currentColor" stroke-width="2"' : "") + "/>";
-        if (x.d < 16) m += '<path d="M' + 5.3 * g + " " + -1.5 * g + "V" + (edge[i] ? edge[i] - y : -32 * g) + '" stroke="currentColor" stroke-width="1.5"/>';
-        if (x.d < 4 && !edge[i]) m += '<g transform="' + (g > 0 ? "" : "translate(-10.3 0) scale(1 -1)") + '">' + flag(-32) + (x.d === 1 ? flag(-24) : "") + "</g>";
-        if (x.d % 3 === 0) m += '<circle cx="11" cy="' + (y % 10 === 0 ? -4 : 0) + '" r="2.2"/>';
+        if (x.d < 16) m += '<path d="M' + 5.3 * g + " " + -1.5 * g + "V" + (edge[i] ? edge[i] - y : (x.d < 1 ? -40 : -32) * g) + '" stroke="currentColor" stroke-width="1.5"/>';
+        if (x.d < 4 && !edge[i]) m += '<g transform="' + (g > 0 ? "" : "translate(-10.3 0) scale(1 -1)") + '">' + flag(-32) + (x.d < 2 ? flag(-24) : "") + (x.d < 1 ? flag(-40) : "") + "</g>";
+        if (dotted(x.d)) m += '<circle cx="11" cy="' + (y % 10 === 0 ? -4 : 0) + '" r="2.2"/>';
       }
       h += '<g transform="translate(' + pos[i] + " " + y + ')" fill="currentColor" style="color:' + (x.col || ink) + '">' + m + "</g>";
       if (x.num) h += text(pos[i], 16, 13, x.col || ink, x.num);
     });
-    items.forEach((x, i) => {
-      if (!edge[i]) return;
-      const g = sign[i], sx = (k) => pos[k] + 5.3 * g, e = edge[i], line = (a, b, y) => '<path d="M' + (a - 0.7) + " " + y + "H" + (b + 0.7) + '" stroke="' + ink + '" stroke-width="4"/>';
-      const prev = i > 0 && items[i - 1].join, next = x.join;
-      if (next) h += line(sx(i), sx(i + 1), e);
-      if (x.d !== 1) return;
-      if (next && items[i + 1].d === 1) h += line(sx(i), sx(i + 1), e + 7 * g);
-      else if (!(prev && items[i - 1].d === 1)) h += prev && (!next || items[i - 1].d === 3) ? line(sx(i) - 8, sx(i), e + 7 * g) : line(sx(i), sx(i) + 8, e + 7 * g);
-    });
+    for (let a = 0; a < items.length; a++) {
+      if (!edge[a]) continue;
+      let z = a;
+      while (items[z].join && items[z + 1]) z++;
+      const g = sign[a], e = edge[a], sx = (k) => pos[k] + 5.3 * g, line = (x1, x2, y) => h += '<path d="M' + (x1 - 0.7) + " " + y + "H" + (x2 + 0.7) + '" stroke="' + ink + '" stroke-width="4"/>';
+      line(sx(a), sx(z), e);
+      innerBeams(items.slice(a, z + 1), (i, n, side2) => side2 ? line(sx(a + i) + Math.min(0, side2), sx(a + i) + Math.max(0, side2), e + 7 * n * g) : line(sx(a + i), sx(a + i + 1), e + 7 * n * g));
+      a = z;
+    }
     xs = pos;
     return h;
   }
@@ -1254,6 +1328,8 @@ function judgeChallenge(ch, it) {
     1: hook(-5) + '<g transform="translate(-3 10)">'.concat(hook(-5), '</g><path d="M6-8-2 20" stroke="currentColor" stroke-width="1.8"/>')
   };
   R[32] = '<path d="M-6-10h12v10h-12z"/><path d="M-11-10h22M-11 0h22" stroke="currentColor"/>';
+  R[0.5] = '<g transform="translate(3 -10)">' + hook(-5) + '</g><path d="M9-18 5-5" stroke="currentColor" stroke-width="1.8"/>' + R[1];
+  R[1.5] = R[1] + dot;
   R[3] = R[2] + dot;
   R[12] = R[8] + dot;
   R[6] = R[4] + dot;
@@ -1346,7 +1422,7 @@ function judgeChallenge(ch, it) {
         a[i] = a[i + n];
         a[i + n] = m;
       } else {
-        const p = sum(it.slice(0, i).map((v) => v.d)), step = Math.min(space, x.d % 2 || p % 2 ? 1 : 2);
+        const p = sum(it.slice(0, i).map((v) => v.d)), step = Math.min(space, x.d % 1 || p % 1 ? 0.5 : x.d % 2 || p % 2 ? 1 : 2);
         if (a[i + 1]) a[i + 1].e && (a[i + 1].d -= n * step);
         if (n > 0) a.splice(i, 0, { d: step, e: 1 });
         else {
@@ -1435,13 +1511,7 @@ function judgeChallenge(ch, it) {
     const shown = free() ? fr : res;
     msg = "";
     counted = counted || !!shown;
-    if (!loose && (free() ? it.some((x) => x.r && x.d === 3) : put.some((a) => a && a.includes(3)))) {
-      if (set === "Freestyle") it = it.filter((x) => !(x.r && x.d === 3));
-      else put = [];
-      bm = [];
-      res = fr = null;
-      msg = "<p>The dotted quaver rest is only in General rules, so it was taken out.</p>";
-    } else if (shown && free()) return checkF2();
+    if (shown && free()) return checkF2();
     else if (shown) res = gaps(q).map((g, i) => judge(q, g, put[i]));
     draw2();
   };
@@ -1647,6 +1717,7 @@ function judgeChallenge(ch, it) {
     ["Two silent quavers in a 3-quaver beat", "One crotchet rest. They come at the start, so the beat is still easy to see.", small(6, 6, [[0, 4, 1], [4, 2]]), "Two quaver rests. They come at the end, so each quaver must show.", small(6, 6, [[0, 2], [2, 2, 1], [4, 2, 1]])],
     ["Two silent semiquavers in a crotchet beat", "One quaver rest. Both are inside the same quaver.", small(4, 4, [[0, 1], [1, 1], [2, 2, 1]], [0, 1, 1]), "Two semiquaver rests. They sit on both sides of the dashed line.", small(4, 4, [[0, 1], [1, 1, 1], [2, 1, 1], [3, 1]])],
     ["Silence in a crotchet beat", "One crotchet rest. The whole beat is silent.", small(4, 4, [[0, 4, 1]]), "Semiquaver rest, then quaver rest. Finish the first quaver before starting the next.", small(4, 4, [[0, 1], [1, 1, 1], [2, 2, 1]])],
+    ["Three silent demisemiquavers in one quaver", "One dotted semiquaver rest. It starts on the quaver and stays inside it.", small(2, 2, [[0, 1.5, 1], [1.5, 0.5]]), "Demisemiquaver rest, then semiquaver rest. After a note, the shorter rest comes first.", small(2, 2, [[0, 0.5], [0.5, 0.5, 1], [1, 1, 1]])],
     ["Beams in 6/8", "One beam. All three quavers are in the same beat.", small(6, 6, [[0, 2], [2, 2], [4, 2]], [0, 4]), "No beam. A new beat starts at the thick line.", small(4, 2, [[0, 2], [2, 2]])],
     ["Two beats in 4/4: 2 together or 1 + 1?", "One beam is allowed. All four are plain quavers, so beat 2 is easy to find.", small(8, 4, [[0, 2], [2, 2], [4, 2], [6, 2]], [0, 6]), "A new beam on beat 2. Semiquavers make the beat harder to find.", small(8, 4, [[0, 2], [2, 2], [4, 1], [5, 1], [6, 1], [7, 1]], [[0, 2], [4, 7]])],
     ["Quavers mixed with semiquavers", "One beam. Different notes can mix inside the same beat.", small(4, 4, [[0, 2], [2, 1], [3, 1]], [0, 3]), "Two beams. The mix stops at the thick line, where beat 2 starts.", small(8, 4, [[0, 2], [2, 1], [3, 1], [4, 1], [5, 1], [6, 2]], [[0, 3], [4, 6]])]
